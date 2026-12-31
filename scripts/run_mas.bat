@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 > nul
 set PYTHONIOENCODING=utf-8
-cd /d "%~dp0"
-title INFERENCE_ENGINE MAS Launcher
+cd /d "%~dp0.."
+title Kavram MAS Launcher
 echo ============================================================
-echo   INFERENCE_ENGINE Facility OS - MAS v2 Launcher
+echo   Kavram Facility OS - MAS Launcher
 echo ============================================================
 
 echo [1/2] Checking Ollama...
@@ -14,11 +14,12 @@ if %errorlevel% neq 0 (
 )
 
 echo [2/2] Launching INFERENCE_ENGINE MAS...
-if exist venv\Scripts\python.exe (
-    echo [MAS] Using Virtual Environment venv Python...
-    venv\Scripts\python.exe mas_launch.py
+if exist .venv\Scripts\python.exe (
+    set "PYTHON=.venv\Scripts\python.exe"
+) else if exist venv\Scripts\python.exe (
+    set "PYTHON=venv\Scripts\python.exe"
 ) else (
-    echo [MAS] Using System Python...
-    python mas_launch.py
+    set "PYTHON=python"
 )
+"%PYTHON%" scripts\run_mas.py
 pause

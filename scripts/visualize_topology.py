@@ -1,9 +1,6 @@
 import json
 import numpy as np
-from pathlib import Path
 import math
-
-ROOT = Path(__file__).parent
 
 def generate_topology_visuals():
     print("[VISUALIZER] Generating spatial topology visualization and report...")

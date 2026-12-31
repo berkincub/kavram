@@ -1,22 +1,17 @@
 """
-mas_launch.py — INFERENCE_ENGINE Multi-Agent System Orchestrator
-=======================================================
-Spawns and supervises all four CPU-isolated processes:
-
-  Process 1: APP     — CustomTkinter GUI (Cockpit)
-  Process 2: INFERENCE_ENGINE  — BiRNN+GCN Defender (inference engine)
-  Process 3: SEMANTIC_GOVERNOR  — Semantic Governor (LLM + KG)
-  Process 4: ADVERSARIAL_SIMULATOR  — STPA Storyteller (adversarial simulator)
+run_mas.py — Kavram Multi-Agent System Orchestrator
+===================================================
+Coordinates inference, semantic governance, simulation, and validation
+processes, with an optional FastAPI command center.
 
 Inter-Process Communication:
-  friday_queue  → INFERENCE_ENGINE emits AlertPacket, SEMANTIC_GOVERNOR reads
-  app_queue     → INFERENCE_ENGINE & SEMANTIC_GOVERNOR emit, APP reads
+  friday_queue  → Inference emits AlertPacket, governor reads
+  app_queue     → Agents emit telemetry and reports for application consumers
   stop_event    → Broadcast shutdown signal to all processes
 
 Usage:
-    python mas_launch.py [--no-mocker] [--no-friday] [--debug]
+    python scripts/run_mas.py [--run-mocker] [--no-friday] [--debug]
 
-The GUI process is always started last (it owns the mainloop).
 """
 from __future__ import annotations
 
@@ -32,9 +27,11 @@ import os
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = ROOT / "src"
+for path in (ROOT, SOURCE_ROOT):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 from kavram.core.tts_utils import _speak_tts
 
@@ -191,13 +188,13 @@ def _diagnostic_heartbeat(friday_q: MonitoredQueue, app_q: MonitoredQueue, stop_
 
 BANNER = r"""
 +--------------------------------------------------------------+
-|   ACPS_V5  FACILITY  OS  -  MAS  v2.0                        |
-|   Multi-Agent System Orchestrator                            |
+|   KAVRAM - Multi-Agent Cyber-Physical System                 |
 +--------------------------------------------------------------+
-|  INFERENCE_ENGINE  (Defender)    - BiRNN+GCN Inference Process |
-|  ADVERSARIAL_SIMULATOR  (Storyteller) - STPA Adversarial Simulator |
-|  SEMANTIC_GOVERNOR  (Governor)    - Semantic Sovereign + Power BI |
-|  APP     (Cockpit)     - Async GUI (zero-lag observability)  |
+|  Inference       - BiRNN+GCN anomaly detection               |
+|  Governor        - Semantic analysis and reporting            |
+|  Simulator       - STPA scenarios and telemetry               |
+|  Validator       - Asynchronous validation                    |
+|  Web API         - Optional FastAPI command center             |
 +--------------------------------------------------------------+
 """
 
@@ -249,26 +246,9 @@ def _headless_target(stop_evt):
 def _web_target(stop_evt):
     """Wrapper to isolate and run the PULSE FastAPI backend."""
     import uvicorn
-    import sys
-    from pathlib import Path
-    
-    # Ensure web_app is in path
-    ROOT = Path(__file__).parent
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-        
+
     print("[MAS] 🌐 Starting PULSE Web Command Center on http://localhost:8000")
-    # Running uvicorn directly
-    uvicorn.run("web_app.server:app", host="0.0.0.0", port=8000, log_level="warning")
-
-
-def _bootstrap_app_sys_path():
-    """Ensure defender_agent is importable from the processes."""
-    bt = str(ROOT / "defender_agent")
-    if bt not in sys.path:
-        sys.path.insert(0, bt)
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
+    uvicorn.run("kavram.web.server:app", host="0.0.0.0", port=8000, log_level="warning")
 
 
 # ── Process supervisor ────────────────────────────────────────────────────────
@@ -492,11 +472,12 @@ def main(args: argparse.Namespace) -> None:
 
     # ── Pre-flight Multi-Department BIM Metraj Report ────────────────────────
     try:
-        report_cached = (ROOT / "outputs" / "METRAJ_RAPORU.md").exists()
+        report_output_dir = ROOT / "outputs"
+        report_cached = (report_output_dir / "METRAJ_DETAYLI_RAPOR.md").exists()
         if getattr(mas_cfg.acps_v5, "multi_dept_bim_enabled", True) and not getattr(args, "benchmark_mode", False) and not report_cached:
             print("[MAS] 🏢 Pre-flight Multi-Department BIM Takeoff Engine running...")
             from kavram.integrations.cross_discipline.run_metraj_report import run_metraj_analysis
-            run_metraj_analysis(output_dir=ROOT / "outputs")
+            run_metraj_analysis(output_dir=report_output_dir)
         else:
             print("[MAS] 🏢 Multi-Department BIM Takeoff: Using existing report cache (Skipping heavy IFC extraction).")
     except Exception as e:
@@ -562,7 +543,6 @@ def main(args: argparse.Namespace) -> None:
 
     # ── Headless Core (runs in main process) ────────────
     try:
-        _bootstrap_app_sys_path()
         from kavram.defender.backend.headless_engine import run_headless_engine
         run_headless_engine(stop_event=stop_evt)
 

@@ -3,7 +3,6 @@ import json
 import logging
 import os
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 from typing import AsyncGenerator
@@ -14,16 +13,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 
-# Add project root to sys.path to allow importing from app.db
 ROOT_DIR = Path(__file__).parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
 
-# Fallback to local import if standard backend.db fails
-try:
-    from backend.db import DB_PATH, get_connection, append_audit_log, get_audit_logs
-except ImportError:
-    from kavram.defender.backend.db import DB_PATH, get_connection, append_audit_log, get_audit_logs
+from kavram.defender.backend.db import DB_PATH, get_connection, append_audit_log, get_audit_logs
 
 logging.basicConfig(level=logging.INFO, format="[PULSE API] %(message)s")
 logger = logging.getLogger(__name__)
@@ -465,4 +457,4 @@ async def sse_events(request: Request):
 if __name__ == "__main__":
     import uvicorn
     # When running standalone
-    uvicorn.run("web_app.server:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("kavram.web.server:app", host="0.0.0.0", port=8000, reload=True)

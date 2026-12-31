@@ -4,10 +4,8 @@ import numpy as np
 import hashlib
 import csv
 from pathlib import Path
-import sys
 
-ROOT = Path(__file__).parent
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[1]
 
 from kavram.core.config import mas_cfg
 cfg = mas_cfg.acps_v5

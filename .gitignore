@@ -6,21 +6,41 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # IDE & OS
 .vs/
+**/.vs/
 .vscode/
 .idea/
 .DS_Store
 
 # Secrets
 .env
+.env.*
+!.env.example
 
 # Runtime Artifacts
+/outputs/
+/logs/
+src/kavram/outputs/
+src/kavram/logs/
 artifacts/outputs/*
 artifacts/logs/*
 !artifacts/outputs/.gitkeep
 !artifacts/logs/.gitkeep
+src/kavram/defender/outputs/*.db*
+src/kavram/defender/outputs/*.csv
+src/kavram/defender/outputs/sensor_test.png
+src/kavram/integrations/cross_discipline/output/
+*.db-shm
+*.db-wal
+*.sqlite-shm
+*.sqlite-wal
 
 # Large Data
 *.ifc

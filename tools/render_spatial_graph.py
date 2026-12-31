@@ -12,7 +12,6 @@ Panels:
 """
 
 import json
-import shutil
 from pathlib import Path
 import numpy as np
 import networkx as nx
@@ -22,14 +21,11 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 import sys
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+SOURCE_ROOT = Path(__file__).resolve().parent.parent / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
 
 from kavram.core.config import SESSION_OUTPUTS_DIR
-
-ARTIFACTS_DIR = Path(r"C:\Users\berki\.gemini\antigravity\brain\27d90eba-c1b3-4582-8cee-628962eaa380")
-
 
 def render_spatial_graph():
     print("[RENDERER] Loading compiled IFC topology matrices...")
@@ -38,7 +34,9 @@ def render_spatial_graph():
     nodes_path = outputs_dir / "mapped_nodes.json"
 
     if not adj_path.exists() or not nodes_path.exists():
-        raise FileNotFoundError(f"Missing topology files in {outputs_dir}. Run build_adjacency.py first.")
+        raise FileNotFoundError(
+            f"Missing topology files in {outputs_dir}. Run scripts/build_adjacency.py first."
+        )
 
     A = np.load(str(adj_path))
     with open(nodes_path, "r", encoding="utf-8") as f:
@@ -191,12 +189,6 @@ def render_spatial_graph():
     plt.savefig(str(out_png), bbox_inches="tight", facecolor=fig.get_facecolor(), dpi=300)
     plt.close()
     print(f"[RENDERER] High-res image successfully saved to:\n  {out_png}")
-
-    # Copy to Artifacts for immediate display
-    if ARTIFACTS_DIR.exists():
-        art_png = ARTIFACTS_DIR / "NBU_Spatial_Graph_Topology_LOD500.png"
-        shutil.copy(str(out_png), str(art_png))
-        print(f"[RENDERER] Copied to artifacts directory:\n  {art_png}")
 
     return out_png
 
