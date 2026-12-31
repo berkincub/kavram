@@ -5,16 +5,14 @@ Strict separation of Async I/O from Matrix math.
 - ZMQ handles millions of MQTT/sensor messages in the asyncio event loop.
 - ProcessPoolExecutor executes PyTorch and Mahalanobis math without blocking the GIL.
 """
-import zmq
-import zmq.asyncio
 import asyncio
 import json
 import logging
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
-from safety import CyberPhysicalSafetyFilter
-from anomaly import MahalanobisShermanMorrison
+from .safety import CyberPhysicalSafetyFilter
+from .anomaly import MahalanobisShermanMorrison
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [ZMQ_IPC] - %(message)s')
 
@@ -47,6 +45,14 @@ def heavy_math_task(raw_data: list) -> dict:
 
 class ZeroMQOrchestrator:
     def __init__(self, bind_addr: str = "tcp://127.0.0.1:5555"):
+        try:
+            import zmq
+            import zmq.asyncio
+        except ImportError as exc:
+            raise ImportError(
+                "pyzmq is required for ZeroMQOrchestrator. Install with: pip install -e '.[cps]'"
+            ) from exc
+
         self.context = zmq.asyncio.Context()
         self.socket_sub = self.context.socket(zmq.SUB)
         self.socket_sub.bind(bind_addr)
