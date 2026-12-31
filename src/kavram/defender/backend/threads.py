@@ -72,7 +72,7 @@ class SensorMonitorThread(threading.Thread):
         self._stop_evt.set()
 
     def run(self) -> None:
-        from backend.db import get_all_spaces, insert_sensor_reading, initialize_schema, flush_old_logs
+        from kavram.defender.backend.db import get_all_spaces, insert_sensor_reading, initialize_schema, flush_old_logs
         initialize_schema()
 
         step_count = 0
@@ -257,7 +257,7 @@ class MQTTBridgeThread(threading.Thread):
             })
             return
 
-        from backend.db import get_all_mqtt_mappings, insert_sensor_reading, initialize_schema
+        from kavram.defender.backend.db import get_all_mqtt_mappings, insert_sensor_reading, initialize_schema
         initialize_schema()
 
         mappings = get_all_mqtt_mappings()
@@ -411,7 +411,7 @@ class MaintenanceWatchdog(threading.Thread):
         self._stop_evt.set()
 
     def run(self) -> None:
-        from backend.db import (
+        from kavram.defender.backend.db import (
             get_anomaly_scores_db, create_ticket,
             get_open_ticket_count, initialize_schema,
         )
@@ -422,7 +422,7 @@ class MaintenanceWatchdog(threading.Thread):
             try:
                 # Calculate global FPI to determine thresholds
                 import math
-                from backend.db import append_audit_log
+                from kavram.defender.backend.db import append_audit_log
                 
                 sum_pw = 0.0
                 sum_w = 0.0
@@ -532,7 +532,7 @@ class MaintenanceWatchdog(threading.Thread):
 
                 # Memory Management: Flush sensor logs every 5 minutes to prevent RAM bloat
                 try:
-                    from backend.db import flush_old_logs
+                    from kavram.defender.backend.db import flush_old_logs
                     flush_old_logs(minutes=5)
                 except Exception as e:
                     print(f"[Watchdog] Error flushing logs: {e}")
@@ -557,7 +557,7 @@ class IFCImportWorker(threading.Thread):
         self._progress = progress_callback or (lambda msg, pct: None)
 
     def run(self) -> None:
-        from backend.db import upsert_space, upsert_edge, log_ifc_import, initialize_schema
+        from kavram.defender.backend.db import upsert_space, upsert_edge, log_ifc_import, initialize_schema
         initialize_schema()
         path = Path(self.ifc_path)
 
@@ -667,7 +667,7 @@ class IFCImportWorker(threading.Thread):
             bus.publish("error", {"source": "IFCImport", "msg": str(e)})
 
     def _load_mock_spaces(self, source: str) -> None:
-        from backend.db import upsert_space, upsert_edge
+        from kavram.defender.backend.db import upsert_space, upsert_edge
         from tools import MOCK_SPACES, MOCK_EDGES
         for gid, info in MOCK_SPACES.items():
             upsert_space(

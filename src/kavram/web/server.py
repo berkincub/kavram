@@ -196,7 +196,7 @@ async def chat(req: Request):
     prompt = body.get("prompt", "")
     
     # Build context from current system state
-    from backend.db import get_all_tickets, get_anomaly_scores_db
+    from kavram.defender.backend.db import get_all_tickets, get_anomaly_scores_db
     try:
         tickets = get_all_tickets()
         open_tickets = [t for t in tickets if t['status'] == 'OPEN']
@@ -303,7 +303,7 @@ async def get_lockout_registry():
 @app.post("/api/max_pressure")
 async def execute_max_pressure():
     """Phase 3: Maximum Pressure Protocol Execution"""
-    from backend.db import get_connection, append_audit_log, get_all_spaces
+    from kavram.defender.backend.db import get_connection, append_audit_log, get_all_spaces
     import time
     
     conn = get_connection()
