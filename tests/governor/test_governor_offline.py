@@ -62,5 +62,5 @@ def test_check_ollama_health_offline_returns_false_without_raising(monkeypatch):
     def _fail_get(*args, **kwargs):
         raise requests.exceptions.ConnectionError("Ollama offline")
 
-    monkeypatch.setattr(governor.requests, "get", _fail_get)
+    monkeypatch.setattr(requests, "get", _fail_get)
     assert governor.check_ollama_health(force=True) is False
