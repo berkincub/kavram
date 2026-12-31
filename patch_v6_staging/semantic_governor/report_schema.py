@@ -27,8 +27,8 @@ import math
 import numpy as np
 from scipy.special import expit
 
-from shared.ipc_protocol import AlertPacket, SemanticReport, ActionPolicy
-from shared.adaptive_calibration import impact_calibrator
+from kavram.core.protocol import AlertPacket, SemanticReport, ActionPolicy
+from kavram.core.adaptive_calibration import impact_calibrator
 
 def impact_scoring(raw_score: float, k: float = 0.8, midpoint: float = 5.0) -> float:
     """

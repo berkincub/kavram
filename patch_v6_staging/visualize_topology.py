@@ -8,7 +8,7 @@ ROOT = Path(__file__).parent
 def generate_topology_visuals():
     print("[VISUALIZER] Generating spatial topology visualization and report...")
     
-    from shared.config_mas import SESSION_OUTPUTS_DIR
+    from kavram.core.config import SESSION_OUTPUTS_DIR
     outputs_dir = SESSION_OUTPUTS_DIR
     mapping_path = outputs_dir / "asset_mapping.json"
     adj_path = outputs_dir / "adjacency_matrix.npy"

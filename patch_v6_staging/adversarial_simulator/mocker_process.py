@@ -30,12 +30,12 @@ ROOT = Path(__file__).parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from adversarial_simulator.stpa_engine import (
+from kavram.simulator.stpa_engine import (
     UCA_LIBRARY, UnsafeControlAction, ScenarioArc, get_uca_for_scenario
 )
-from adversarial_simulator.causal_sequencer import build_deltas_for_uca, compute_counterfactual, get_phase
-from shared.config_mas import mas_cfg, SESSION_OUTPUTS_DIR
-from shared.ipc_protocol import STPAScenarioSignal
+from kavram.simulator.causal_sequencer import build_deltas_for_uca, compute_counterfactual, get_phase
+from kavram.core.config import mas_cfg, SESSION_OUTPUTS_DIR
+from kavram.core.protocol import STPAScenarioSignal
 
 cfg = mas_cfg.mocker
 
@@ -286,11 +286,11 @@ class StorytellerEngine:
 def run_adversarial_simulator(stop_event: multiprocessing.Event = None) -> None:
     """Main ADVERSARIAL_SIMULATOR loop — can be called directly or as a process target."""
     global NODE_IDS, ZONE_MAP
-    from shared.config_mas import mas_cfg
+    from kavram.core.config import mas_cfg
     
     if mas_cfg.acps_v5.sensor_source == "replay":
         print("[ADVERSARIAL_SIMULATOR] Sensor source configured to REPLAY. Launching CSV data replay publisher...")
-        from adversarial_simulator.data_replay_publisher import run_replay_publisher
+        from kavram.simulator.data_replay_publisher import run_replay_publisher
         run_replay_publisher(interval_sec=0.5, loop=True)
         return
 

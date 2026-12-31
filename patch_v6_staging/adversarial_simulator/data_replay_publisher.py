@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 
-from shared.config_mas import mas_cfg
+from kavram.core.config import mas_cfg
 
 try:
     import paho.mqtt.client as mqtt
@@ -51,7 +51,7 @@ def run_replay_publisher(csv_path: str = None, interval_sec: float = 0.5, loop: 
     
     # Resolve CSV Path
     if csv_path is None:
-        from shared.config_mas import mas_cfg
+        from kavram.core.config import mas_cfg
         cfg_telemetry = mas_cfg.acps_v5.active_telemetry.strip()
         telemetry_dir = ROOT / "inputs" / "telemetry"
         

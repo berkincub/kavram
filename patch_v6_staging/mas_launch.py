@@ -221,7 +221,7 @@ BANNER = r"""
 
 def _acps_v5_target(friday_q, app_q, val_q, cmd_q, stop_evt):
     """Wrapper to isolate INFERENCE_ENGINE imports inside its own process."""
-    from inference_engine.engine import run_inference_engine
+    from kavram.inference.engine import run_inference_engine
     run_inference_engine(
         friday_queue=friday_q, 
         app_queue=app_q, 
@@ -233,7 +233,7 @@ def _acps_v5_target(friday_q, app_q, val_q, cmd_q, stop_evt):
 
 def _friday_target(friday_q, app_q, cmd_q, stop_evt):
     """Wrapper to isolate SEMANTIC_GOVERNOR imports inside its own process."""
-    from semantic_governor.governor import run_semantic_governor
+    from kavram.governor.governor import run_semantic_governor
     run_semantic_governor(
         friday_queue=friday_q, 
         app_queue=app_q, 
@@ -244,19 +244,19 @@ def _friday_target(friday_q, app_q, cmd_q, stop_evt):
 
 def _mocker_target(stop_evt):
     """Wrapper to isolate ADVERSARIAL_SIMULATOR imports inside its own process."""
-    from adversarial_simulator.mocker_process import run_adversarial_simulator
+    from kavram.simulator.mocker_process import run_adversarial_simulator
     run_adversarial_simulator(stop_event=stop_evt)
 
 
 def _validator_target(val_q, stop_evt):
     """Wrapper to isolate VALIDATOR_PROCESS imports inside its own process."""
-    from defender_agent.validator_process import run_validation_process
+    from kavram.defender.validator_process import run_validation_process
     run_validation_process(validation_queue=val_q, stop_event=stop_evt)
 
 
 def _headless_target(stop_evt):
     """Wrapper to run the headless core engine."""
-    from defender_agent.backend.headless_engine import run_headless_engine
+    from kavram.defender.backend.headless_engine import run_headless_engine
     run_headless_engine(stop_evt)
 
 
@@ -376,7 +376,7 @@ def main(args: argparse.Namespace) -> None:
         generate_topology_visuals()
         
         # Interactive calibration loop
-        from shared.config_mas import SESSION_OUTPUTS_DIR, mas_cfg
+        from kavram.core.config import SESSION_OUTPUTS_DIR, mas_cfg
         import numpy as np
         
         adj_path = SESSION_OUTPUTS_DIR / "adjacency_matrix.npy"
@@ -500,7 +500,7 @@ def main(args: argparse.Namespace) -> None:
     try:
         if getattr(mas_cfg.acps_v5, "multi_dept_bim_enabled", True):
             print("[MAS] 🏢 Pre-flight Multi-Department BIM Takeoff Engine running...")
-            from cross_discipline.run_metraj_report import run_metraj_analysis
+            from kavram.integrations.cross_discipline.run_metraj_report import run_metraj_analysis
             run_metraj_analysis(output_dir=ROOT / "outputs")
     except Exception as e:
         print(f"[MAS] ⚠️ Multi-Department BIM Takeoff step warning: {e}")
@@ -566,7 +566,7 @@ def main(args: argparse.Namespace) -> None:
     # ── Headless Core (runs in main process) ────────────
     try:
         _bootstrap_app_sys_path()
-        from defender_agent.backend.headless_engine import run_headless_engine
+        from kavram.defender.backend.headless_engine import run_headless_engine
         run_headless_engine(stop_event=stop_evt)
 
     except KeyboardInterrupt:

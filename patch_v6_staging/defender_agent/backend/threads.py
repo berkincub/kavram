@@ -165,7 +165,7 @@ class SensorMonitorThread(threading.Thread):
         # Check if an operator-triggered injection is active for this node
         try:
             import time as _time
-            from web_app.server import _active_injections, _lockout_registry
+            from kavram.web.server import _active_injections, _lockout_registry
             
             # Check Lockout Registry (Alarm Suppression)
             lockout_time = _lockout_registry.get(node_id, 0)

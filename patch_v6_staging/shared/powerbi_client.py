@@ -2,7 +2,7 @@ import json
 import urllib.request
 import logging
 from typing import Optional
-from shared.ipc_protocol import SemanticReport
+from kavram.core.protocol import SemanticReport
 
 logger = logging.getLogger("PowerBILive")
 

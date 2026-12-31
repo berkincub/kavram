@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
 
-from shared.config_mas import mas_cfg
+from kavram.core.config import mas_cfg
 cfg = mas_cfg.acps_v5
 
 class NodeEncoder:
@@ -184,7 +184,7 @@ def build_gcn_topology():
     inputs_dir = ROOT / "inputs"
     ifc_dir = inputs_dir / "ifc"
     telemetry_dir = inputs_dir / "telemetry"
-    from shared.config_mas import SESSION_OUTPUTS_DIR
+    from kavram.core.config import SESSION_OUTPUTS_DIR
     outputs_dir = SESSION_OUTPUTS_DIR
     
     outputs_dir.mkdir(parents=True, exist_ok=True)
@@ -298,7 +298,7 @@ def build_gcn_topology():
             # Rejection or parsing failure on custom IFC: lock system into safe mode
             print(f"\n[TOPOLOGY] 🛑 IFC VALIDATION FAILED: {ifc_err}")
             try:
-                from defender_agent.backend.db import set_system_flag
+                from kavram.defender.backend.db import set_system_flag
                 set_system_flag("safe_mode", 1)
                 print("[TOPOLOGY] 🔒 Emergency safe_mode activated in SQLite flags.")
             except Exception as db_err:
@@ -344,7 +344,7 @@ def build_gcn_topology():
     # Fallback to mock topology if both failed
     if not spaces_db:
         print("[TOPOLOGY] Using default mock spaces for topology matching.")
-        from defender_agent.tools import MOCK_SPACES, MOCK_EDGES
+        from kavram.defender.tools import MOCK_SPACES, MOCK_EDGES
         spaces_db = MOCK_SPACES
         edges_db = MOCK_EDGES
 

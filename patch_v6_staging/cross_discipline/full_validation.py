@@ -23,9 +23,9 @@ import ifcopenshell
 ROOT_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from cross_discipline.storey_matcher import match_storeys
-from cross_discipline.space_matcher import match_spaces
-from cross_discipline.mep_linker import link_mep_to_arch
+from kavram.integrations.cross_discipline.storey_matcher import match_storeys
+from kavram.integrations.cross_discipline.space_matcher import match_spaces
+from kavram.integrations.cross_discipline.mep_linker import link_mep_to_arch
 
 
 def run_full_validation() -> dict:

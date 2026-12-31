@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 from notion_client import Client
 from datetime import datetime
-from shared.ipc_protocol import SemanticReport
+from kavram.core.protocol import SemanticReport
 
 class NotionIncidentLogger:
     """

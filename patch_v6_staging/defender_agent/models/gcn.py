@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from torch_geometric.nn import GCNConv, GATConv, ChebConv, BatchNorm
 from torch_geometric.data import Data
 
-from defender_agent.config import GCNConfig
+from kavram.defender.config import GCNConfig
 
 
 class SpatialGCN(nn.Module):
