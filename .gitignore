@@ -44,3 +44,7 @@ src/kavram/integrations/cross_discipline/output/
 
 # Large Data
 *.ifc
+
+# Local Agent Skills
+.agent/
+

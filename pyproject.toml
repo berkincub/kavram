@@ -10,7 +10,6 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "crewai",
-    "customtkinter",
     "fastapi>=0.100.0",
     "httpx>=0.24.0",
     "matplotlib",
@@ -24,13 +23,15 @@ dependencies = [
     "scikit-learn>=1.2.0",
     "scipy>=1.10.0",
     "sse-starlette>=1.6.1",
-    "torch>=2.0.0",
+    "torch>=2.6.0,<2.10.0",
     "torch-geometric>=2.3.0",
     "uvicorn>=0.22.0",
 ]
 
 [project.optional-dependencies]
 bim = ["ifcopenshell>=0.7.0"]
+cps = ["pyzmq>=25.0.0", "filterpy>=1.4.5"]
+gui = ["customtkinter"]
 dev = ["pytest>=7.0.0"]
 
 [tool.setuptools.packages.find]
