@@ -57,11 +57,14 @@ def sample_alert_packet():
     from kavram.core.protocol import AlertPacket, Severity, ThreatVector
 
     return AlertPacket(
+        scenario_id="SCN-TEST-001",
         node_id="Z1_ROOM_101",
-        zone="Level_1",
+        space_name="Operating Room 1",
+        floor="Level_1",
         anomaly_score=0.92,
         severity=Severity.CRITICAL,
         threat_vector=ThreatVector.THERMAL_RUNAWAY,
-        timestamp=datetime(2026, 12, 31, 12, 0, 0),
-        sensor_readings={"temp": 48.0, "co2": 1800.0, "vibration": 0.4},
+        sensor_snapshot={"temperature": 48.0, "CO2": 1800.0, "vibration": 0.4},
+        gcn_embeddings=[0.1, 0.2, 0.3],
+        timestamp="2026-12-31T12:00:00",
     )

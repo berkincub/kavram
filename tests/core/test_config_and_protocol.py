@@ -39,12 +39,15 @@ def test_db_env_override_and_schema_init(temp_db_path: Path):
 
 def test_alert_packet_defaults_preserve_reflex_fields():
     pkt = AlertPacket(
+        scenario_id="SCN-1",
         node_id="N1",
-        zone="Level_1",
+        space_name="Room 101",
+        floor="Level_1",
         anomaly_score=0.5,
         severity=Severity.MEDIUM,
         threat_vector=ThreatVector.SENSOR_DRIFT,
-        timestamp=datetime(2026, 12, 31, 12, 0, 0),
+        sensor_snapshot={"temperature": 23.0},
+        gcn_embeddings=[0.0, 0.1],
     )
     assert pkt.mitigation_triggered is False
     assert pkt.mitigation_action is None
@@ -54,12 +57,16 @@ def test_alert_packet_defaults_preserve_reflex_fields():
 
 def test_semantic_report_backward_compatible_defaults():
     rpt = SemanticReport(
-        batch_id="b-1",
-        timestamp=datetime(2026, 12, 31, 12, 0, 0),
-        severity=Severity.LOW,
-        threat_vector=ThreatVector.UNKNOWN,
+        scenario_id="SCN-1",
+        threat_vector="UNKNOWN",
+        impact_magnitude=0.2,
+        root_cause_inference="Sensor drift",
+        counterfactual="None",
         affected_nodes=["N1"],
-        narrative="Nominal check",
+        propagation_path=["N1"],
+        recommended_actions=["Inspect sensor"],
+        llm_narrative="Nominal check",
+        knowledge_graph_snapshot={},
     )
     assert rpt.reflex_mitigation_triggered is False
     assert rpt.reflex_action_taken == "Yok / Tetiklenmedi"
