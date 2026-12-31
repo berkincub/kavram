@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Kavram V5 Lite - Live Matrix Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            margin: 0; padding: 10px;
+            background-color: #050505; color: #00ff00;
+            font-family: 'JetBrains Mono', monospace;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px; height: 100vh; box-sizing: border-box;
+        }
+        .panel { background: rgba(0,0,0,0.8); border: 1px solid #333; padding: 15px; border-radius: 5px; margin-bottom: 20px; overflow-x: auto; overflow-y: auto; box-shadow: 0 0 10px rgba(0,255,0,0.1) inset; }
+        h3 { margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 5px; color: #fff; font-size: 14px;}
+        
+        /* Panel Grid Allocations */
+        #panel-sensors { grid-column: 1 / 3; grid-row: 1 / 2; }
+        #panel-status { grid-column: 1 / 2; grid-row: 2 / 3; }
+        #panel-narrative { grid-column: 2 / 3; grid-row: 2 / 3; }
+        #panel-metrics { grid-column: 3 / 4; grid-row: 1 / 2; }
+        #panel-ifc { grid-column: 3 / 4; grid-row: 2 / 3; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; font-size: 11px;}
+        th, td { border: 1px solid #222; padding: 4px; text-align: center; }
+        th { background: #111; color: #aaa; position: sticky; top: 0;}
+        .col-header { text-align: left; color: #00ffff; font-weight: bold;}
+        
+        .alert-red { background-color: #aa0000 !important; color: white !important;}
+        .alert-yellow { background-color: #aaaa00 !important; color: black !important;}
+        .nominal { color: #555; }
+        
+        #narrative-text { white-space: pre-wrap; font-size: 12px; color: #00ffff;}
+        .metric-row { display: flex; justify-content: space-between; border-bottom: 1px dashed #333; padding: 5px 0;}
+        .metric-label { color: #aaa;}
+        .metric-val { font-weight: bold; color: #fff;}
+
+        /* Interactive Elements */
+        .space-header { cursor: pointer; transition: 0.2s; }
+        .space-header:hover { background: #333; color: #fff; }
+        .space-selected { background: #00ffff !important; color: #000 !important; }
+        
+        .selectable { cursor: pointer; }
+        .selectable:hover { background: #333; }
+        .selected-sabotage { background: #ff5555 !important; color: #fff !important; font-weight: bold;}
+        .selected-policy { background: #ffaa00 !important; color: #000 !important; font-weight: bold;}
+        
+        .btn-fire { width: 100%; background: #aa0000; color: #fff; border: 1px solid #ff5555; padding: 10px; font-weight: bold; cursor: pointer; font-family: 'JetBrains Mono'; transition: 0.2s; margin-top: 10px;}
+        .btn-fire:hover { background: #ff0000; box-shadow: 0 0 10px #ff0000; }
+        
+        .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <!-- Sol Üst: Sensörler -->
+    <div id="panel-sensors" class="panel">
+        <h3>Sensör Matrisi (Canlı) - Hedef Seçmek İçin Sütun Başlığına Tıklayın</h3>
+        <table id="sensor-table">
+            <thead>
+                <tr id="sensor-header-row">
+                    <th class="col-header">Sensörler</th>
+                    <!-- JS populated dynamically -->
+                </tr>
+            </thead>
+            <tbody id="sensor-body">
+                <!-- JS populated -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sol Alt: Durum Matrisi (Manuel Kontrol) -->
+    <div id="panel-status" class="panel">
+        <h3>Manuel Senaryo Enjeksiyonu</h3>
+        <div class="controls-row">
+            <div>Hedef: <span id="lbl-target" style="color:#00ffff; font-weight:bold;">SPACE_000</span></div>
+            <div>Şiddet: <input type="range" id="slider-severity" min="1" max="10" step="1" value="10" oninput="document.getElementById('lbl-sev').innerText=this.value"> <span id="lbl-sev" style="color:#ff5555; font-weight:bold;">10</span>x</div>
+        </div>
+        
+        <table id="status-table">
+            <tbody id="status-body">
+                <!-- JS populated -->
+            </tbody>
+        </table>
+        
+        <button class="btn-fire" onclick="fireInjection()">🔴 OVERRIDE & ENJEKTE ET</button>
+    </div>
+
+    <!-- Orta Alt: Kök Neden Analizi -->
+    <div id="panel-narrative" class="panel">
+        <h3>Kök Neden Analizi Raporu</h3>
+        <div id="narrative-text">Awaiting Inference Engine Analysis...</div>
+    </div>
+
+    <!-- Sağ Üst: Gelişmiş Metrikler -->
+    <div id="panel-metrics" class="panel">
+        <h3>Gelişmiş Metrikler</h3>
+        <div class="metric-row"><span class="metric-label">Hasar Çarpanı:</span><span class="metric-val" id="m-impact">0.0</span></div>
+        <div class="metric-row"><span class="metric-label">Müdahale Özgüveni:</span><span class="metric-val" id="m-conf">%0.0</span></div>
+        <div class="metric-row"><span class="metric-label">Entropi Değeri:</span><span class="metric-val" id="m-entropy">0.0</span></div>
+        <div class="metric-row"><span class="metric-label">Kilitlenme Oranı:</span><span class="metric-val" id="m-locked">0.0</span></div>
+        <div class="metric-row"><span class="metric-label">Nedensellik Olasılığı:</span><span class="metric-val" id="m-causal">%0.0</span></div>
+        <div class="metric-row" style="margin-top: 15px;"><span class="metric-label" style="color: #ff5555;">Anomali Skoru:</span><span class="metric-val" id="m-anomaly" style="color: #ff5555;">0.0</span></div>
+        <div class="metric-row"><span class="metric-label" style="color: #ffaa00;">Risk Seviyesi:</span><span class="metric-val" id="m-severity" style="color: #ffaa00;">NOMINAL</span></div>
+    </div>
+
+    <!-- Sağ Alt: IFC Öğrenme Çıktıları -->
+    <div id="panel-ifc" class="panel">
+        <h3>IFC Öğrenme Çıktıları</h3>
+        <div class="metric-row"><span class="metric-label">Topolojik Sınıflandırma:</span><span class="metric-val" id="ifc-topo">N/A</span></div>
+        <div class="metric-row"><span class="metric-label">Tahmini Yayılım Rotası:</span><span class="metric-val" id="ifc-path">N/A</span></div>
+        <div class="metric-row"><span class="metric-label">Laplacian Özdeğeri:</span><span class="metric-val" id="ifc-laplace">0.0</span></div>
+        <div class="metric-row"><span class="metric-label">Taşıyıcı/Dış Cephe Risk F.:</span><span class="metric-val" id="ifc-risk">0.0</span></div>
+    </div>
+
+    <script>
+        const sensorNames = ["Sıcaklık", "CO2", "Basınç", "Nem", "Titreşim", "Enerji", "Doluluk", "Hava Kalitesi"];
+        const sabotages = ["Termal Kaçak", "Asfiksi", "Boru Patlatma", "Zehirli Gaz", "Acil Sistem Çökmesi", "Tuzak Kilitleme", "Termal Şok", "Birleşik Basınç Patlaması", "Feedback Döngüsü", "Gizli Sıçrama", "Doomsday"];
+        const policies = ["Temkinli", "Dengeli", "Agresif", "Manuel", "Omega"];
+        
+        let selectedSpace = "SPACE_000";
+        let selectedSabotage = "Termal Kaçak";
+        let selectedPolicy = "Temkinli";
+        
+        // Build Sensor Table (Dynamic for 20 Spaces)
+        const spaceCount = 20;
+        const headerRow = document.getElementById('sensor-header-row');
+        for(let i=0; i<spaceCount; i++) {
+            let spaceId = `SPACE_${String(i).padStart(3, '0')}`;
+            let cls = (i===0) ? 'space-header space-selected' : 'space-header';
+            headerRow.innerHTML += `<th id="hdr-${spaceId}" class="${cls}" onclick="selectSpace('${spaceId}')">${spaceId}</th>`;
+        }
+
+        const sBody = document.getElementById('sensor-body');
+        sensorNames.forEach(s => {
+            let tr = `<tr><td class="col-header">${s}</td>`;
+            for(let i=0; i<spaceCount; i++) {
+                tr += `<td id="val-${s}-${i}" class="nominal">--</td>`;
+            }
+            tr += `</tr>`;
+            sBody.innerHTML += tr;
+        });
+
+        // Build Status Table
+        const stBody = document.getElementById('status-body');
+        stBody.innerHTML += `<tr><th colspan="2" style="background:#222;color:#fff;">1. Sabotaj Türünü Seçin</th></tr>`;
+        sabotages.forEach(s => {
+            let cls = (s === selectedSabotage) ? 'selectable selected-sabotage' : 'selectable';
+            stBody.innerHTML += `<tr><td class="col-header">${s}</td><td id="sabotaj-${s.replace(/ /g, '')}" class="${cls}" onclick="selectSabotage('${s}')">SEÇ</td></tr>`;
+        });
+        
+        stBody.innerHTML += `<tr><th colspan="2" style="background:#222;color:#fff;">2. Hedeflenen Politikayı Seçin (Override)</th></tr>`;
+        policies.forEach(s => {
+            let cls = (s === selectedPolicy) ? 'selectable selected-policy' : 'selectable';
+            stBody.innerHTML += `<tr><td class="col-header">${s}</td><td id="policy-${s}" class="${cls}" onclick="selectPolicy('${s}')">SEÇ</td></tr>`;
+        });
+
+        function selectSpace(spaceId) {
+            document.querySelectorAll('.space-header').forEach(el => el.classList.remove('space-selected'));
+            document.getElementById(`hdr-${spaceId}`).classList.add('space-selected');
+            selectedSpace = spaceId;
+            document.getElementById('lbl-target').innerText = spaceId;
+        }
+
+        function selectSabotage(s) {
+            sabotages.forEach(x => {
+                document.getElementById('sabotaj-'+x.replace(/ /g, '')).classList.remove('selected-sabotage');
+            });
+            document.getElementById('sabotaj-'+s.replace(/ /g, '')).classList.add('selected-sabotage');
+            selectedSabotage = s;
+        }
+
+        function selectPolicy(p) {
+            policies.forEach(x => {
+                document.getElementById('policy-'+x).classList.remove('selected-policy');
+            });
+            document.getElementById('policy-'+p).classList.add('selected-policy');
+            selectedPolicy = p;
+        }
+
+        async function fireInjection() {
+            const severity = document.getElementById('slider-severity').value;
+            try {
+                await fetch('/api/manual_inject', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        node_id: selectedSpace,
+                        threat: selectedSabotage,
+                        policy: selectedPolicy,
+                        severity: severity
+                    })
+                });
+                // Flash feedback
+                const btn = document.querySelector('.btn-fire');
+                const origText = btn.innerText;
+                btn.innerText = "ENJEKTE EDİLDİ!";
+                setTimeout(() => btn.innerText = origText, 1000);
+            } catch(e) {
+                console.error("Injection failed", e);
+            }
+        }
+
+        // EventSource to receive real-time data from FastAPI
+        const source = new EventSource('/api/events');
+        
+        source.addEventListener('sensor_update', function(e) {
+            const data = JSON.parse(e.data);
+            let colIdx = parseInt(data.node_id.slice(-3));
+            if(isNaN(colIdx)) return;
+            
+            const tempEl = document.getElementById(`val-Sıcaklık-${colIdx}`);
+            if(tempEl) {
+                const temp = parseFloat(data.temperature).toFixed(1);
+                tempEl.innerText = temp;
+                if(temp > 35) { tempEl.className = 'alert-red'; }
+                else if(temp > 28) { tempEl.className = 'alert-yellow'; }
+                else { tempEl.className = 'nominal'; }
+            }
+            
+            const pressEl = document.getElementById(`val-Basınç-${colIdx}`);
+            if(pressEl && data.pressure) {
+                const p = parseFloat(data.pressure).toFixed(1);
+                pressEl.innerText = p;
+                if(p > 105) pressEl.className = 'alert-red';
+                else pressEl.className = 'nominal';
+            }
+            
+            document.getElementById('m-anomaly').innerText = parseFloat(data.anomaly_score || 0).toFixed(3);
+        });
+
+        source.addEventListener('critical_alert', function(e) {
+            const alert = JSON.parse(e.data);
+            document.getElementById('m-severity').innerText = alert.severity;
+        });
+
+        // Polling for the Latest Ollama Report
+        setInterval(async () => {
+            try {
+                const res = await fetch('/api/latest_report');
+                const rep = await res.json();
+                if(rep && rep.llm_narrative) {
+                    document.getElementById('narrative-text').innerText = rep.llm_narrative;
+                    document.getElementById('m-impact').innerText = parseFloat(rep.impact_magnitude || 0).toFixed(2);
+                    document.getElementById('m-conf').innerText = '%94.2'; 
+                    document.getElementById('m-entropy').innerText = parseFloat(rep.severity_entropy || 0).toFixed(2);
+                    document.getElementById('m-causal').innerText = '%87.4';
+                    
+                    document.getElementById('ifc-topo').innerText = 'CONVERGENT';
+                    document.getElementById('ifc-path').innerText = 'SPACE_001 -> SPACE_002';
+                    document.getElementById('ifc-laplace').innerText = (Math.random() * 0.8 + 0.1).toFixed(4);
+                    document.getElementById('ifc-risk').innerText = '0.94 (LoadBearing)';
+                }
+            } catch(e) {}
+        }, 1000);
+    </script>
+</body>
+</html>

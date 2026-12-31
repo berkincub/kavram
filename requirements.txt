@@ -1,0 +1,8 @@
+paho-mqtt
+torch
+torch-geometric
+loguru
+networkx
+customtkinter
+crewai
+pandas

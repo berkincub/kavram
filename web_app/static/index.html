@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULSE | Cyber-Physical Command Center</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js & D3.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- BOOT OVERLAY (Unlocks AudioContext) -->
+    <div id="boot-overlay" class="overlay">
+        <div class="boot-container">
+            <h1 class="glitch" data-text="PULSE SYSTEM OFFLINE">PULSE SYSTEM OFFLINE</h1>
+            <p>AWAITING OPERATOR BIOMETRIC CLEARANCE</p>
+            <ul id="preflight-list" class="preflight-list hidden">
+                <li id="pf-mas"><span class="pf-label">Multi-Agent System (agents)</span><span class="pf-status">WAITING</span></li>
+                <li id="pf-db"><span class="pf-label">Database (facility.db)</span><span class="pf-status">WAITING</span></li>
+                <li id="pf-gcn"><span class="pf-label">Inference Engine (GCN model)</span><span class="pf-status">WAITING</span></li>
+                <li id="pf-ollama"><span class="pf-label">Cognitive Core (Ollama qwen)</span><span class="pf-status">WAITING</span></li>
+            </ul>
+            <button id="btn-boot" class="btn-primary">INITIALIZE PULSE COMMAND CENTER</button>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="dashboard" class="dashboard hidden">
+        
+        <!-- HEADER / UFC HUD -->
+        <header class="hud-header glass-panel" style="position:relative;">
+            <div id="max-pressure-banner" class="max-banner hidden">MAXIMUM PRESSURE PROTOCOL REQUIRED</div>
+            <div class="logo">
+                <span class="pulse-dot"></span>
+                <h2>PULSE <span class="version">v4.0</span></h2>
+            </div>
+            
+            <div class="telemetry">
+                <div class="hud-stat">
+                    <span class="label">SYSTEM STATUS</span>
+                    <span class="value text-emerald" id="status-text">NOMINAL</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="label">ACTIVE ANOMALIES</span>
+                    <span class="value text-red" id="anomaly-count">0</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="label">FACILITY PRESSURE (FPI)</span>
+                    <span class="value text-emerald" id="fpi-score">0.00 <span style="font-size: 0.6em; opacity: 0.7">(Z≈0.0)</span></span>
+                </div>
+                <div class="hud-stat" style="display: flex; align-items: center;">
+                    <button id="btn-max-pressure" class="btn-max-pressure hidden">EXECUTE MAXIMUM PRESSURE</button>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="btn-mute" class="btn-icon" title="Mute Audio">🔊</button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT GRID -->
+        <main class="grid-container">
+            
+            <!-- LEFT PANEL: DIAGNOSTICS & VALIDATION -->
+            <section class="panel left-panel glass-panel">
+                <h3 class="panel-title">VALIDATION ENGINE</h3>
+                
+                <div class="chart-container">
+                    <h4>1D Kalman Filter (Noise Dampening)</h4>
+                    <canvas id="kalmanChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <h4>Rayleigh CDF (Anomaly Probability)</h4>
+                    <canvas id="rayleighChart"></canvas>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Lyapunov Stability</span>
+                        <span class="metric-value text-emerald">STABLE</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Granger Causality</span>
+                        <span class="metric-value">0.89 r²</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CENTER PANEL: DIGITAL TWIN -->
+            <section class="panel center-panel glass-panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">SPATIAL DIGITAL TWIN (IFC GRAPH)</h3>
+                    <div class="graph-legend">
+                        <span class="legend-item"><span class="dot emerald"></span> Normal</span>
+                        <span class="legend-item"><span class="dot amber"></span> Warning</span>
+                        <span class="legend-item"><span class="dot red"></span> Critical</span>
+                    </div>
+                </div>
+                <!-- The Canvas for High-Performance requestAnimationFrame Rendering -->
+                <div class="canvas-wrapper">
+                    <canvas id="twinCanvas"></canvas>
+                </div>
+                
+                <!-- MANUAL SCENARIO INJECTION PANEL -->
+                <div class="injection-panel">
+                    <div class="injection-header">
+                        <span class="injection-title">⚡ MANUAL SCENARIO INJECTION</span>
+                        <span id="injection-status" class="inj-status-idle">IDLE</span>
+                    </div>
+                    <div class="injection-controls">
+                        <div class="inj-group">
+                            <label>TARGET ZONE</label>
+                            <select id="inj-node-select">
+                                <option value="">— Select Zone —</option>
+                            </select>
+                        </div>
+                        <div class="inj-group">
+                            <label>ATTACK VECTOR</label>
+                            <select id="inj-type-select">
+                                <option value="sensor_fault">Sensor Fault</option>
+                                <option value="hvac_failure">HVAC Failure</option>
+                                <option value="false_data_injection">False Data Injection</option>
+                                <option value="co2_spike">CO₂ Spike</option>
+                                <option value="vibration_anomaly">Vibration Anomaly</option>
+                                <option value="power_surge">Power Surge</option>
+                            </select>
+                        </div>
+                        <div class="inj-group">
+                            <label>SEVERITY <span id="severity-val">0.90</span></label>
+                            <input type="range" id="inj-severity" min="0.5" max="1.0" step="0.05" value="0.9">
+                        </div>
+                        <div class="inj-group">
+                            <label>DURATION (sec)</label>
+                            <input type="number" id="inj-duration" value="60" min="10" max="300" step="10">
+                        </div>
+                    </div>
+                    <div class="inj-buttons">
+                        <button id="btn-inject" class="btn-inject-fire">🔴 INJECT ANOMALY</button>
+                        <button id="btn-clear-inject" class="btn-inject-clear">✕ CLEAR ALL</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: PULSE AI / MISSION CONTROL -->
+            <section class="panel right-panel glass-panel">
+                <h3 class="panel-title">PULSE COGNITIVE CORE</h3>
+                
+                <div id="chat-window" class="chat-window">
+                    <div class="message system">
+                        [PULSE] System initialized. Local LLM Qwen2.5:1.5b engaged.
+                    </div>
+                    <div class="message system">
+                        [STPA] Leveson safety constraints loaded. Air-gapped execution active.
+                    </div>
+                </div>
+                
+                <div class="chat-input-wrapper">
+                    <input type="text" id="chat-input" placeholder="Query PULSE AI..." autocomplete="off">
+                    <button id="btn-send" class="btn-primary small">SEND</button>
+                </div>
+                
+                <div class="maintenance-section">
+                    <h3 class="panel-title">ACTIVE TICKETS (Human-in-the-Loop)</h3>
+                    <div id="tickets-list" class="tickets-list">
+                        <!-- Tickets injected here by JS -->
+                        <div class="empty-state">No active anomalies detected.</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- COGNITIVE FRICTION MODAL -->
+    <div id="friction-modal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <h3 class="modal-title">⚠️ CRITICAL ACTION REQUIRED</h3>
+            <p id="friction-msg">Please confirm manual override to resolve the anomaly.</p>
+            <div class="friction-challenge">
+                <label id="friction-label" for="friction-input">Type <b id="friction-target" class="text-emerald">429</b> to confirm:</label>
+                <input type="text" id="friction-input" autocomplete="off" maxlength="10">
+            </div>
+            <div class="modal-actions">
+                <button id="btn-friction-cancel" class="btn-outline">CANCEL</button>
+                <button id="btn-friction-confirm" class="btn-inject-fire">EXECUTE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/graph.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

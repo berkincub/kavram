@@ -1,0 +1,30 @@
+{
+  "rules": [
+    {
+      "discipline": "Architectural",
+      "ifc_class": "IfcDoor",
+      "required_properties": [
+        "FireRating"
+      ],
+      "severity": "Warning"
+    },
+    {
+      "discipline": "Mechanical",
+      "ifc_class": "IfcPump",
+      "required_properties": [
+        "Manufacturer",
+        "SerialNumber",
+        "MaintenanceDate"
+      ],
+      "severity": "Critical"
+    },
+    {
+      "discipline": "Electrical",
+      "ifc_class": "IfcTransformer",
+      "required_properties": [
+        "PrimaryVoltage"
+      ],
+      "severity": "Critical"
+    }
+  ]
+}
