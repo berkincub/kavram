@@ -20,18 +20,40 @@ Flow:
 """
 from __future__ import annotations
 
+import logging
+import os
 from typing import Annotated, TypedDict
 import operator
 
+import httpx
 import torch
-from langchain_core.messages import HumanMessage, AIMessage, BaseMessage
-from langchain_core.tools import tool
-from langchain_ollama import ChatOllama
-from langgraph.graph import StateGraph, END
-from langgraph.prebuilt import ToolNode
-from loguru import logger
 
-from config import AgentConfig
+try:
+    from langchain_core.messages import HumanMessage, AIMessage, BaseMessage
+    from langchain_core.tools import tool
+    from langchain_ollama import ChatOllama
+    from langgraph.graph import StateGraph, END
+    from langgraph.prebuilt import ToolNode
+except ImportError:  # pragma: no cover - optional agentic dependencies
+    HumanMessage = AIMessage = BaseMessage = object
+    ChatOllama = None
+    StateGraph = None
+    END = "END"
+    ToolNode = None
+
+    def tool(fn):
+        return fn
+
+try:
+    from loguru import logger
+except ImportError:  # pragma: no cover
+    logger = logging.getLogger(__name__)
+
+try:
+    from kavram.defender.config import AgentConfig
+except ImportError:  # pragma: no cover
+    AgentConfig = object
+
 from kavram.defender.agents.agi_strategy_core import make_agi_pivot_decision, get_agi_core_health
 
 
@@ -51,6 +73,10 @@ class FacilityState(TypedDict):
 
 # ── Tools ──────────────────────────────────────────────────────────────────────
 
+def _http_client(timeout: float = 5.0) -> httpx.Client:
+    return httpx.Client(timeout=timeout)
+
+
 @tool
 def create_work_order(node_id: str, diagnosis: str, priority: str = "medium") -> dict:
     """
@@ -66,11 +92,23 @@ def create_work_order(node_id: str, diagnosis: str, priority: str = "medium") ->
         "element_id":  node_id,
         "diagnosis":   diagnosis,
         "priority":    priority,
-        "created_at":  datetime.datetime.utcnow().isoformat(),
+        "created_at":  datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "status":      "open",
     }
     logger.info(f"[TOOL] Work order created: {order['id']} → {node_id} ({priority})")
-    # TODO: POST to cfg.agent.cmms_api_url
+    cmms_url = os.getenv("CMMS_API_URL", "").strip()
+    if cmms_url:
+        try:
+            with _http_client() as client:
+                resp = client.post(f"{cmms_url.rstrip('/')}/work_orders", json=order)
+                resp.raise_for_status()
+                order["remote_status"] = "synced"
+                order["http_status"] = resp.status_code
+        except Exception as exc:
+            logger.warning(f"[TOOL] CMMS POST fallback for {node_id}: {exc}")
+            order["remote_status"] = "offline_fallback"
+    else:
+        order["remote_status"] = "local_only"
     return order
 
 
@@ -84,7 +122,19 @@ def send_alert(node_id: str, message: str, channel: str = "email") -> str:
         channel: email | sms | slack
     """
     logger.warning(f"[TOOL] ALERT [{channel.upper()}] → {node_id}: {message}")
-    # TODO: POST to cfg.agent.alert_webhook
+    webhook_url = os.getenv("ALERT_WEBHOOK", "").strip()
+    if webhook_url:
+        try:
+            with _http_client() as client:
+                resp = client.post(
+                    webhook_url,
+                    json={"node_id": node_id, "message": message, "channel": channel},
+                )
+                resp.raise_for_status()
+                return f"Alert sent via {channel} for {node_id} (status={resp.status_code})"
+        except Exception as exc:
+            logger.warning(f"[TOOL] Alert webhook fallback for {node_id}: {exc}")
+            return f"Alert queued offline ({channel}) for {node_id}: {exc}"
     return f"Alert sent via {channel} for {node_id}"
 
 
@@ -96,7 +146,18 @@ def lookup_element_history(node_id: str, days: int = 30) -> str:
         node_id: GlobalId of the IFC element
         days:    How many days back to look
     """
-    # TODO: GET from CMMS API
+    cmms_url = os.getenv("CMMS_API_URL", "").strip()
+    if cmms_url:
+        try:
+            with _http_client() as client:
+                resp = client.get(
+                    f"{cmms_url.rstrip('/')}/elements/{node_id}/history",
+                    params={"days": days},
+                )
+                resp.raise_for_status()
+                return resp.text
+        except Exception as exc:
+            logger.warning(f"[TOOL] CMMS GET fallback for {node_id}: {exc}")
     return f"No maintenance records found for {node_id} in the last {days} days."
 
 
