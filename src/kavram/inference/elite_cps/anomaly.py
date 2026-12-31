@@ -93,10 +93,19 @@ class ContinualLearningEWC:
         # Dummy loss for fisher computation (e.g., NLL Loss)
         # Accumulate squared gradients
         for batch in dataloader:
-            batch = batch.to(device)
             self.model.zero_grad()
-            output = self.model(batch.x, batch.edge_index)
-            loss = torch.nn.functional.mse_loss(output, batch.y)
+            if isinstance(batch, (tuple, list)) and len(batch) >= 2:
+                x_b = batch[0].to(device)
+                y_b = batch[1].to(device)
+                output = self.model(x_b)
+                if y_b.dtype in (torch.int64, torch.int32, torch.long) and output.ndim == 2 and output.shape[-1] > 1:
+                    loss = torch.nn.functional.cross_entropy(output, y_b.long())
+                else:
+                    loss = torch.nn.functional.mse_loss(output, y_b.float())
+            else:
+                batch = batch.to(device)
+                output = self.model(batch.x, batch.edge_index)
+                loss = torch.nn.functional.mse_loss(output, batch.y)
             loss.backward()
             
             for name, param in self.model.named_parameters():

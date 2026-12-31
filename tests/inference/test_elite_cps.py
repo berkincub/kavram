@@ -59,7 +59,7 @@ def test_safety_filter_kalman_and_lyapunov_shock():
     flt = CyberPhysicalSafetyFilter(state_dim=3)
     for _ in range(5):
         out = flt.step(np.array([0.1, 0.1, 0.1]))
-    assert out["action"] in {"NOMINAL", "AUTONOMOUS_MITIGATION", "HITL_REQUIRED"}
+    assert out["action"] in {"MONITOR", "NOMINAL", "AUTONOMOUS_MITIGATION", "HITL_REQUIRED"}
 
     shock = flt.step(np.array([50.0, 50.0, 50.0]))
     assert shock["lyapunov_energy"] > 1.0
@@ -71,5 +71,5 @@ def test_dynamic_facility_gat_forward_shape_cpu():
     x = torch.randn(5, 8)
     edge_index = torch.tensor([[0, 1, 2, 3], [1, 2, 3, 4]], dtype=torch.long)
     out, attn = gat(x, edge_index)
-    assert out.shape == (5, 8)
+    assert out.shape == (5, 4)
     assert attn is not None

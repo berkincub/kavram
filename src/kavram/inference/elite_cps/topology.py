@@ -14,8 +14,8 @@ class DynamicFacilityGAT(torch.nn.Module):
     def __init__(self, in_channels: int, out_channels: int, heads: int = 4, dropout: float = 0.1):
         super(DynamicFacilityGAT, self).__init__()
         # GATv2 is more expressive for dynamic graphs than standard GAT
-        self.conv1 = GATConv(in_channels, 64, heads=heads, dropout=dropout, return_attention_weights=True)
-        self.conv2 = GATConv(64 * heads, out_channels, heads=1, concat=False, dropout=dropout, return_attention_weights=True)
+        self.conv1 = GATConv(in_channels, 64, heads=heads, dropout=dropout)
+        self.conv2 = GATConv(64 * heads, out_channels, heads=1, concat=False, dropout=dropout)
         self.epsilon = 1e-4  # Threshold for physical disconnection (e.g., Damper 0% open)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor):
@@ -24,12 +24,12 @@ class DynamicFacilityGAT(torch.nn.Module):
         Simulates the fluid dynamics of building airflow.
         """
         # First Layer
-        x, alpha1 = self.conv1(x, edge_index)
+        x, alpha1 = self.conv1(x, edge_index, return_attention_weights=True)
         x = F.elu(x)
         x = F.dropout(x, p=0.1, training=self.training)
         
         # Second Layer
-        x, alpha2 = self.conv2(x, edge_index)
+        x, alpha2 = self.conv2(x, edge_index, return_attention_weights=True)
         
         # Extract attention weights (shape: [num_edges, heads])
         # alpha2 is a tuple: (edge_index, attention_weights)
