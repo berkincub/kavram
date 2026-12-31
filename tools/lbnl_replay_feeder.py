@@ -29,7 +29,7 @@ if sys.platform == "win32":
     sys.stderr.reconfigure(encoding="utf-8")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_LBNL_DIR = ROOT_DIR / "LBNL_FDD_Data_Sets_RTU_all_3" / "Field RTU"
+DEFAULT_LBNL_DIR = ROOT_DIR / "data" / "raw" / "LBNL_FDD_Data_Sets_RTU_all_3" / "Field RTU"
 DEFAULT_CSV = DEFAULT_LBNL_DIR / "Site2_Undercharged40.csv"
 
 

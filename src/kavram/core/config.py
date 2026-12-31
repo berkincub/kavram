@@ -1,5 +1,5 @@
 """
-shared/config_mas.py — Master MAS Configuration
+kavram.core.config — Master MAS Configuration
 ================================================
 Single source of truth for all tuneable parameters across all
 four processes. Override via environment variables or .env file.
@@ -17,10 +17,10 @@ load_dotenv()
 
 from datetime import datetime
 
-ROOT_DIR     = Path(__file__).parent.parent
+ROOT_DIR     = Path(__file__).resolve().parent.parent
 OUTPUTS_DIR  = ROOT_DIR / "outputs"
 LOGS_DIR     = ROOT_DIR / "logs"
-MODELS_DIR   = ROOT_DIR / "defender_agent" / "models" / "checkpoints"
+MODELS_DIR   = ROOT_DIR / "defender" / "models" / "checkpoints"
 
 SESSION_OUTPUTS_DIR = OUTPUTS_DIR / "ACPS_V5" / datetime.now().strftime("%d.%m.%Y")
 
@@ -35,7 +35,7 @@ class InferenceEngineConfig:
     anomaly_threshold:   float = 0.40   # Score above this → AlertPacket emitted
     critical_threshold:  float = 0.80
     inference_interval:  float = 2.0    # Seconds between full graph inferences
-    device:              str   = "cuda" if os.getenv("USE_CUDA") else "cpu"
+    device:              str   = "cuda" if os.getenv("USE_CUDA", "").lower() in ("true", "1", "yes", "on") else "cpu"
     model_checkpoint:    Path  = MODELS_DIR / "best_model.pt"
 
     # Mitigation
@@ -128,7 +128,7 @@ class PowerBIConfig:
     # Process spawning
     spawn_method: str = "spawn"   # "spawn" | "fork" — use spawn on Windows
 
-    debug: bool = bool(os.getenv("DEBUG", False))
+    debug: bool = os.getenv("DEBUG", "").lower() in ("true", "1", "yes", "on")
     seed:  int  = 42
 
 

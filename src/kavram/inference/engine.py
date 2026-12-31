@@ -26,7 +26,7 @@ IPC:
 Run standalone:
     python -m inference_engine.engine
 
-Or spawned by mas_launch.py.
+Or spawned by scripts/run_mas.py.
 """
 from __future__ import annotations
 

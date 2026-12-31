@@ -66,6 +66,6 @@ def validate_ifc_against_bep(ifc_file_path: str, bep_rules_path: str) -> Dict[st
 
 if __name__ == "__main__":
     # Test bloğu
-    # result = validate_ifc_against_bep("ornek_model.ifc", "../shared/bep_rules.json")
+    # result = validate_ifc_against_bep("ornek_model.ifc", "src/kavram/core/bep_rules.json")
     # print(json.dumps(result, indent=2, ensure_ascii=False))
     pass

@@ -1,5 +1,5 @@
 """
-defender_agent/data/lbnl_dataset.py
+kavram.defender.data.lbnl_dataset
 ===================================
 Converts LBNL Field RTU benchmark datasets (Site1 & Site2) into the exact
 11-column format of mock_sensors.csv for joint BiRNN-GCN training.
@@ -14,7 +14,7 @@ Output Schema (identical to mock_sensors.csv):
      'vibration', 'pressure', 'anomaly_label']
 
 Output Location:
-    defender_agent/outputs/lbnl_sensors.csv
+    kavram/defender/outputs/lbnl_sensors.csv
 """
 
 from __future__ import annotations
@@ -27,10 +27,11 @@ import numpy as np
 import pandas as pd
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
-_ROOT = Path(__file__).resolve().parent.parent.parent
-_LBNL_DIR = _ROOT / "LBNL_FDD_Data_Sets_RTU_all_3" / "Field RTU"
-_OUTPUT_CSV = _ROOT / "defender_agent" / "outputs" / "lbnl_sensors.csv"
-_HOLDOUT_CSV = _ROOT / "defender_agent" / "outputs" / "lbnl_holdout.csv"
+_PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+_PROJECT_ROOT = Path(__file__).resolve().parents[4]
+_LBNL_DIR = _PROJECT_ROOT / "data" / "raw" / "LBNL_FDD_Data_Sets_RTU_all_3" / "Field RTU"
+_OUTPUT_CSV = _PACKAGE_ROOT / "defender" / "outputs" / "lbnl_sensors.csv"
+_HOLDOUT_CSV = _PACKAGE_ROOT / "defender" / "outputs" / "lbnl_holdout.csv"
 
 # ── Per-Site Normalization Parameters ─────────────────────────────────────────
 SITE_NORMALIZATION = {

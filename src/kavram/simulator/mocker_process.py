@@ -11,7 +11,7 @@ logically-sequenced physical failure story.
 Run standalone:
     python -m adversarial_simulator.mocker_process
 
-Or spawned by mas_launch.py as a subprocess.
+Or spawned by scripts/run_mas.py as a subprocess.
 """
 from __future__ import annotations
 

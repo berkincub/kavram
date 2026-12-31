@@ -1,5 +1,8 @@
 # INFERENCE_ENGINE MAS Facility Platform - Proje Durum Raporu
 
+> Arşivlenmiş durum raporudur. Eski düz paket yapısını anlatır ve güncel proje
+> durumu olarak değerlendirilmemelidir.
+
 Bu rapor, projedeki bileşenlerin anlık durumunu, tamamen bitmiş ve aktif olarak çalışan kısımları ile henüz geliştirilme/test aşamasında olan kısımlarını özetlemektedir.
 
 ## ✅ Tamamlanmış ve Çalışan Modüller

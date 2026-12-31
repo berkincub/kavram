@@ -1,5 +1,5 @@
 """
-shared/tts_utils.py — Cross-Platform Sanitized Text-to-Speech Utility
+kavram.core.tts_utils — Cross-Platform Sanitized Text-to-Speech Utility
 ====================================================================
 Provides non-blocking, injection-safe spoken notifications across
 Windows (System.Speech), macOS (say), and Linux (spd-say).

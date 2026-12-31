@@ -96,9 +96,9 @@ class Config:
     birnn: BiRNNConfig = field(default_factory=BiRNNConfig)
     agent: AgentConfig = field(default_factory=AgentConfig)
 
-    device: str = "cuda" if os.getenv("USE_CUDA") else "cpu"
+    device: str = "cuda" if os.getenv("USE_CUDA", "").lower() in ("true", "1", "yes", "on") else "cpu"
     seed:   int = 42
-    debug:  bool = bool(os.getenv("DEBUG", False))
+    debug:  bool = os.getenv("DEBUG", "").lower() in ("true", "1", "yes", "on")
 
 
 cfg = Config()

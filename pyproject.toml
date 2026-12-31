@@ -5,12 +5,45 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kavram"
 version = "0.1.0"
-description = "Multi-Agent Cyber-Physical System (CPS) Framework"
+description = "Multi-agent cyber-physical systems framework for facility monitoring and defense"
+readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "crewai",
+    "customtkinter",
+    "fastapi>=0.100.0",
+    "httpx>=0.24.0",
+    "matplotlib",
+    "networkx",
+    "notion-client>=2.2.0",
+    "numpy>=1.24.0",
+    "paho-mqtt>=1.6.1",
+    "pandas>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.31.0",
+    "scikit-learn>=1.2.0",
+    "scipy>=1.10.0",
+    "sse-starlette>=1.6.1",
+    "torch>=2.0.0",
+    "torch-geometric>=2.3.0",
+    "uvicorn>=0.22.0",
+]
+
+[project.optional-dependencies]
+bim = ["ifcopenshell>=0.7.0"]
+dev = ["pytest>=7.0.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["kavram*"]
+
+[tool.setuptools.package-data]
+"kavram.core" = ["*.json"]
+"kavram.web.static" = ["*.html", "*.js", "*.css", "*.png"]
+
+[tool.setuptools.exclude-package-data]
+"kavram.defender.outputs" = ["*.csv", "*.db", "*.db-shm", "*.db-wal", "*.png"]
+"kavram.integrations.cross_discipline.output" = ["*.csv", "*.json", "*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

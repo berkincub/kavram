@@ -1,5 +1,5 @@
 """
-defender_agent/validator_process.py — Validation Suite Process
+kavram.defender.validator_process — Validation Suite Process
 =============================================================
 Consumes alert packets and telemetry from validation_q. Runs 12 validation
 metrics (Shapiro-Wilk normal distribution check, Binomial Bias, Shannon Entropy, etc.)
