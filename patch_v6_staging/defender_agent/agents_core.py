@@ -555,7 +555,7 @@ def run_inference_engine_crew(
 
     # Write summary to chained SQLite audit logs and raw/verbose thoughts to JSONL
     try:
-        from defender_agent.backend.db import log_audit_action
+        from kavram.defender.backend.db import log_audit_action
         
         # 1. Summarize report for chained audit log
         lines = result.director_output.split("\n")

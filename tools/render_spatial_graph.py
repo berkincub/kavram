@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from shared.config_mas import SESSION_OUTPUTS_DIR
+from kavram.core.config import SESSION_OUTPUTS_DIR
 
 ARTIFACTS_DIR = Path(r"C:\Users\berki\.gemini\antigravity\brain\27d90eba-c1b3-4582-8cee-628962eaa380")
 

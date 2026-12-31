@@ -7,13 +7,13 @@ ROOT = Path(__file__).parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from defender_agent.backend.threads import (
+from kavram.defender.backend.threads import (
     SensorMonitorThread,
     MQTTBridgeThread,
     MaintenanceWatchdog,
     AIEngineThread
 )
-from defender_agent.backend.db import initialize_schema
+from kavram.defender.backend.db import initialize_schema
 
 logging.basicConfig(level=logging.INFO, format="[HEADLESS ENGINE] %(message)s")
 logger = logging.getLogger(__name__)

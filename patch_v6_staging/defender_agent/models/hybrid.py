@@ -14,9 +14,9 @@ import torch
 import torch.nn as nn
 from torch_geometric.data import Data
 
-from defender_agent.config import Config
-from defender_agent.models.gcn import SpatialGCN
-from defender_agent.models.birnn import BiRNN
+from kavram.defender.config import Config
+from kavram.defender.models.gcn import SpatialGCN
+from kavram.defender.models.birnn import BiRNN
 
 
 class FacilityHybridModel(nn.Module):

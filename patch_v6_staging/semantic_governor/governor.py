@@ -42,11 +42,11 @@ ROOT = Path(__file__).parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from shared.config_mas import mas_cfg
-from shared.ipc_protocol import AlertPacket, SemanticReport, Severity
-from semantic_governor.curator_ontology import FacilityKnowledgeGraph
-from semantic_governor.report_schema import build_report, append_to_powerbi_csv
-from shared.stats_monitor import StatsMonitor
+from kavram.core.config import mas_cfg
+from kavram.core.protocol import AlertPacket, SemanticReport, Severity
+from kavram.governor.curator_ontology import FacilityKnowledgeGraph
+from kavram.governor.report_schema import build_report, append_to_powerbi_csv
+from kavram.core.stats_monitor import StatsMonitor
 
 cfg = mas_cfg.friday
 
@@ -280,7 +280,7 @@ def _parse_confidence(narrative: str) -> float:
 
 def _parse_policy(narrative: str) -> str:
     """Extract action policy from narrative."""
-    from shared.ipc_protocol import ActionPolicy
+    from kavram.core.protocol import ActionPolicy
     narrative_upper = narrative.upper()
     if "AGGRESSIVE" in narrative_upper:
         return ActionPolicy.AGGRESSIVE
@@ -362,7 +362,7 @@ def run_semantic_governor(
             if time.time() - last_heartbeat > 5.0:
                 import queue
                 try:
-                    from shared.ipc_protocol import HeartbeatPacket
+                    from kavram.core.protocol import HeartbeatPacket
                     hb = HeartbeatPacket(source="SEMANTIC_GOVERNOR")
                     app_queue.put_nowait(("heartbeat", hb))
                     last_heartbeat = time.time()
@@ -530,14 +530,14 @@ def run_semantic_governor(
                         sys.stderr.write("\033[0m")
 
                     # Outsource: Notion Sync (v2.1+)
-                    from shared.notion_client import get_notion_logger
+                    from kavram.core.notion_client import get_notion_logger
                     notion_logger = get_notion_logger(mas_cfg.notion)
                     if notion_logger and report.impact_magnitude >= 7.0:
                         print(f"[SEMANTIC_GOVERNOR] 📤 Syncing incident to Notion...")
                         notion_logger.log_report(report)
 
                     # Outsource: Power BI Live Sync (v2.1+)
-                    from shared.powerbi_client import get_pbi_client
+                    from kavram.core.powerbi_client import get_pbi_client
                     pbi_client = get_pbi_client(mas_cfg.powerbi_live)
                     if pbi_client:
                         print('[SEMANTIC_GOVERNOR] Power BI aktarimi atlandi, yerel CSV uretildi.')
@@ -563,7 +563,7 @@ def run_semantic_governor(
 if __name__ == "__main__":
     import multiprocessing as mp
     import argparse
-    from shared.ipc_protocol import AlertPacket, Severity, ThreatVector
+    from kavram.core.protocol import AlertPacket, Severity, ThreatVector
     import numpy as np
 
     parser = argparse.ArgumentParser()
@@ -577,9 +577,9 @@ if __name__ == "__main__":
     if args.mode == "test":
         print(f"[TEST MODE] Injecting {args.n_events} mock events directly into CSV...")
         np.random.seed(42)
-        from inference_engine.alert_schema import make_alert_packet
-        from semantic_governor.report_schema import build_report, append_to_powerbi_csv
-        from shared.stats_monitor import StatsMonitor
+        from kavram.inference.alert_schema import make_alert_packet
+        from kavram.governor.report_schema import build_report, append_to_powerbi_csv
+        from kavram.core.stats_monitor import StatsMonitor
         import os
 
         # Ensure output directory exists

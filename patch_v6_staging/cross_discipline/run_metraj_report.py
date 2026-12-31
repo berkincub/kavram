@@ -15,7 +15,7 @@ if sys.platform == "win32":
 ROOT_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from cross_discipline.multi_dept_extractor import MultiDeptBIMExtractor
+from kavram.integrations.cross_discipline.multi_dept_extractor import MultiDeptBIMExtractor
 
 
 def run_metraj_analysis(ifc_dir: Path = None, output_dir: Path = None) -> None:

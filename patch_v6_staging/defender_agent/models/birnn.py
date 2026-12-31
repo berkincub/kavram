@@ -14,7 +14,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-from defender_agent.config import BiRNNConfig
+from kavram.defender.config import BiRNNConfig
 
 
 class TemperatureScaledSigmoid(nn.Module):

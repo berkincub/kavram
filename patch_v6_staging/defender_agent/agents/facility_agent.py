@@ -32,7 +32,7 @@ from langgraph.prebuilt import ToolNode
 from loguru import logger
 
 from config import AgentConfig
-from defender_agent.agents.agi_strategy_core import make_agi_pivot_decision, get_agi_core_health
+from kavram.defender.agents.agi_strategy_core import make_agi_pivot_decision, get_agi_core_health
 
 
 # ── Agent State ────────────────────────────────────────────────────────────────

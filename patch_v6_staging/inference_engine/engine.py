@@ -70,10 +70,10 @@ def _speak_tts(text: str):
 _speech_lock = threading.Lock()
 _last_speech_time = 0.0
 
-from shared.config_mas import mas_cfg, SESSION_OUTPUTS_DIR
-from shared.ipc_protocol import AlertPacket, Severity
-from inference_engine.alert_schema import make_alert_packet, classify_severity
-from inference_engine.mitigator import PhysicalMitigator
+from kavram.core.config import mas_cfg, SESSION_OUTPUTS_DIR
+from kavram.core.protocol import AlertPacket, Severity
+from kavram.inference.alert_schema import make_alert_packet, classify_severity
+from kavram.inference.mitigator import PhysicalMitigator
 
 cfg = mas_cfg.acps_v5
 
@@ -111,8 +111,8 @@ def _load_model():
     """
     try:
         import torch
-        from defender_agent.models.hybrid import FacilityHybridModel
-        from defender_agent.config import Config
+        from kavram.defender.models.hybrid import FacilityHybridModel
+        from kavram.defender.config import Config
 
         ckpt = cfg.model_checkpoint
         if not Path(ckpt).exists():
@@ -393,7 +393,7 @@ def run_inference_engine(
     Main INFERENCE_ENGINE inference loop.
     Subscribes to MQTT, scores sensor windows, emits AlertPackets.
     """
-    from shared.config_mas import mas_cfg
+    from kavram.core.config import mas_cfg
     mocker_cfg = mas_cfg.mocker
 
     print("[INFERENCE_ENGINE] Defender process starting...")
@@ -471,7 +471,7 @@ def run_inference_engine(
     def on_message(client, userdata, msg):
         try:
             if msg.topic == "facility/control/recalibrate":
-                from inference_engine.alert_schema import _severity_assigner
+                from kavram.inference.alert_schema import _severity_assigner
                 print(f"[INFERENCE_ENGINE] 🔄 Recalibration signal received. Clearing severity history.")
                 _severity_assigner.history.clear()
                 return
@@ -563,7 +563,7 @@ def run_inference_engine(
             if time.time() - last_heartbeat > 5.0:
                 import queue
                 try:
-                    from shared.ipc_protocol import HeartbeatPacket
+                    from kavram.core.protocol import HeartbeatPacket
                     hb = HeartbeatPacket(source="INFERENCE_ENGINE")
                     app_queue.put_nowait(("heartbeat", hb))
                     last_heartbeat = time.time()

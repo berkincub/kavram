@@ -22,8 +22,8 @@ ROOT = Path(__file__).parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from shared.config_mas import SESSION_OUTPUTS_DIR, mas_cfg
-from shared.ipc_protocol import AlertPacket
+from kavram.core.config import SESSION_OUTPUTS_DIR, mas_cfg
+from kavram.core.protocol import AlertPacket
 
 class ValidationSuite:
     def __init__(self):

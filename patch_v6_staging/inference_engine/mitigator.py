@@ -18,7 +18,7 @@ from datetime import datetime
 from multiprocessing import Queue
 from typing import Dict, Optional, Tuple
 
-from shared.ipc_protocol import AlertPacket, MitigationCmd, Severity, ThreatVector
+from kavram.core.protocol import AlertPacket, MitigationCmd, Severity, ThreatVector
 
 
 # ── Mitigation Action Matrix ──────────────────────────────────────────────────
@@ -132,7 +132,7 @@ class PhysicalMitigator:
 
         # OPERASYON 3: BAĞIŞIKLIK SİSTEMİ KILL-SWITCH (Fiziksel Blokaj - SQLite Flags)
         try:
-            from defender_agent.backend.db import get_system_flag
+            from kavram.defender.backend.db import get_system_flag
             if get_system_flag("safe_mode") == 1:
                 print(f"[MITIGATOR] 🛑 EMERGENCY_SAFE_MODE AKTİF! {alert.node_id} için otonom izolasyon komutu engellendi.")
                 return None

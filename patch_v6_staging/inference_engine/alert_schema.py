@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import math
 import numpy as np
 from sklearn.neighbors import KNeighborsClassifier
-from shared.ipc_protocol import AlertPacket, Severity, ThreatVector
+from kavram.core.protocol import AlertPacket, Severity, ThreatVector
 
 # --- SEVERITY ASSIGNER (PHASE 2) ---
 @dataclass
