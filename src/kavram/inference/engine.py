@@ -200,7 +200,9 @@ def _heuristic_score(readings: Dict[str, float]) -> float:
     for ch, (mu, sigma) in BASELINES.items():
         val = readings.get(ch)
         if val is not None and sigma > 0:
-            z_scores.append(abs((float(val) - mu) / sigma))
+            fval = float(val)
+            if math.isfinite(fval):
+                z_scores.append(abs((fval - mu) / sigma))
 
     if not z_scores:
         return 0.0
@@ -241,7 +243,9 @@ def _build_normalized_laplacian(n_nodes: int, edges: list) -> np.ndarray:
             A[src, dst] = 1.0
             A[dst, src] = 1.0  # undirected
     degree = A.sum(axis=1)  # [n_nodes]
-    d_inv_sqrt = np.where(degree > 0, 1.0 / np.sqrt(degree), 0.0)
+    d_inv_sqrt = np.zeros_like(degree, dtype=np.float32)
+    nonzero = degree > 0
+    d_inv_sqrt[nonzero] = 1.0 / np.sqrt(degree[nonzero])
     D_inv_sqrt = np.diag(d_inv_sqrt)
     L = np.eye(n_nodes, dtype=np.float32) - D_inv_sqrt @ A @ D_inv_sqrt
     return L
