@@ -19,20 +19,43 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-# ── DB Path (relative to project root) ────────────────────────────────────────
+import os
+
+# ── DB Path (relative to project root, overridable via KAVRAM_DB_PATH) ───────
 BASE_DIR = Path(__file__).parent.parent
 DB_PATH  = BASE_DIR / "outputs" / "facility.db"
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 # Thread-local connection cache
 _local = threading.local()
 
 
+def get_db_path() -> Path:
+    """Return active SQLite database path, honoring KAVRAM_DB_PATH."""
+    return Path(os.getenv("KAVRAM_DB_PATH", str(DB_PATH)))
+
+
+def reset_connection() -> None:
+    """Close and clear any cached thread-local SQLite connection."""
+    conn = getattr(_local, "conn", None)
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    _local.conn = None
+    if hasattr(_local, "db_path"):
+        delattr(_local, "db_path")
+
+
 def get_connection() -> sqlite3.Connection:
     """Return thread-local connection, creating if needed."""
-    if not hasattr(_local, "conn") or _local.conn is None:
+    active_path = get_db_path()
+    active_path.parent.mkdir(parents=True, exist_ok=True)
+    cached_path = getattr(_local, "db_path", None)
+    if getattr(_local, "conn", None) is None or cached_path != str(active_path):
+        reset_connection()
         _local.conn = sqlite3.connect(
-            str(DB_PATH),
+            str(active_path),
             timeout=30.0,
             check_same_thread=False,
             detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES,
@@ -40,6 +63,7 @@ def get_connection() -> sqlite3.Connection:
         _local.conn.row_factory = sqlite3.Row
         _local.conn.execute("PRAGMA journal_mode=WAL")
         _local.conn.execute("PRAGMA foreign_keys=ON")
+        _local.db_path = str(active_path)
     return _local.conn
 
 

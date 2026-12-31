@@ -18,14 +18,37 @@ load_dotenv()
 from datetime import datetime
 
 ROOT_DIR     = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR  = ROOT_DIR / "outputs"
-LOGS_DIR     = ROOT_DIR / "logs"
+OUTPUTS_DIR  = Path(os.getenv("KAVRAM_OUTPUT_DIR", str(ROOT_DIR / "outputs")))
+LOGS_DIR     = Path(os.getenv("KAVRAM_LOGS_DIR", str(ROOT_DIR / "logs")))
 MODELS_DIR   = ROOT_DIR / "defender" / "models" / "checkpoints"
 
 SESSION_OUTPUTS_DIR = OUTPUTS_DIR / "ACPS_V5" / datetime.now().strftime("%d.%m.%Y")
 
-for d in [OUTPUTS_DIR, SESSION_OUTPUTS_DIR, LOGS_DIR]:
-    d.mkdir(parents=True, exist_ok=True)
+
+def get_runtime_paths() -> dict[str, Path]:
+    """Return runtime output/log paths, honoring environment overrides."""
+    out_dir = Path(os.getenv("KAVRAM_OUTPUT_DIR", str(OUTPUTS_DIR)))
+    logs_dir = Path(os.getenv("KAVRAM_LOGS_DIR", str(LOGS_DIR)))
+    session_dir = out_dir / "ACPS_V5" / datetime.now().strftime("%d.%m.%Y")
+    return {
+        "outputs": out_dir,
+        "logs": logs_dir,
+        "session_outputs": session_dir,
+        "models": MODELS_DIR,
+    }
+
+
+def ensure_runtime_dirs(
+    output_dir: Path | None = None,
+    logs_dir: Path | None = None,
+) -> tuple[Path, Path]:
+    """Create runtime output and log directories on demand."""
+    paths = get_runtime_paths()
+    out = output_dir or paths["outputs"]
+    logs = logs_dir or paths["logs"]
+    out.mkdir(parents=True, exist_ok=True)
+    logs.mkdir(parents=True, exist_ok=True)
+    return out, logs
 
 
 @dataclass
