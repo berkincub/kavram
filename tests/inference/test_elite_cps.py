@@ -62,7 +62,8 @@ def test_safety_filter_kalman_and_lyapunov_shock():
     assert out["action"] in {"MONITOR", "NOMINAL", "AUTONOMOUS_MITIGATION", "HITL_REQUIRED"}
 
     shock = flt.step(np.array([50.0, 50.0, 50.0]))
-    assert shock["lyapunov_energy"] > 1.0
+    assert shock["v_dot"] > 1.0
+    assert flt.last_lyapunov_energy > 1.0
     assert shock["action"] in {"AUTONOMOUS_MITIGATION", "HITL_REQUIRED"}
 
 

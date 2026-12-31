@@ -73,6 +73,10 @@ class InferenceEngineConfig:
     sensor_source:       str   = "mocker" # "mocker" (STPA simulation) or "replay" (CSV replay)
     active_telemetry:    str   = ""     # Selected CSV file name (e.g. "powerbi_feed.csv"). Empty -> name-matched or first .csv in inputs/telemetry/
 
+    # Optional V6 CPS safety & regime hooks (disabled by default for backward compatibility)
+    enable_cps_safety:   bool  = False
+    enable_regime_mjls:  bool  = False
+
     # IPC
     alert_queue_maxsize: int   = 500    # Drop oldest if SEMANTIC_GOVERNOR is overwhelmed
 

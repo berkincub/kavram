@@ -217,6 +217,51 @@ def _heuristic_score(readings: Dict[str, float]) -> float:
     return float(np.clip(prob, 0.0, 1.0))
 
 
+def enrich_with_cps_context(
+    readings: Dict[str, float],
+    safety_filter=None,
+    regime_detector=None,
+    enable_cps_safety: Optional[bool] = None,
+    enable_regime_mjls: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """
+    Optional V6 CPS enrichment hook. When disabled (default), returns readings unchanged.
+    When enabled, attaches Lyapunov stability (`v_dot`, `cps_action`) and/or MJLS `regime_id`.
+    """
+    use_safety = getattr(cfg, "enable_cps_safety", False) if enable_cps_safety is None else enable_cps_safety
+    use_regime = getattr(cfg, "enable_regime_mjls", False) if enable_regime_mjls is None else enable_regime_mjls
+    if not use_safety and not use_regime:
+        return dict(readings)
+
+    enriched = dict(readings)
+    vec = np.array(
+        [
+            float(readings.get("temperature", 22.0) or 22.0),
+            float(readings.get("vibration", 0.03) or 0.03),
+            float(readings.get("CO2", 450.0) or 450.0),
+        ],
+        dtype=np.float64,
+    )
+    vec = np.nan_to_num(vec, nan=0.0, posinf=0.0, neginf=0.0)
+
+    if use_safety:
+        if safety_filter is None:
+            from kavram.inference.elite_cps.safety import CyberPhysicalSafetyFilter
+            safety_filter = CyberPhysicalSafetyFilter(state_dim=3)
+        res = safety_filter.step(vec)
+        enriched["v_dot"] = res["v_dot"]
+        enriched["lyapunov_energy"] = float(safety_filter.last_lyapunov_energy)
+        enriched["cps_action"] = res["action"]
+
+    if use_regime:
+        if regime_detector is None:
+            from kavram.inference.level5_cps.mjls_anomaly import RegimeAwareMJLS
+            regime_detector = RegimeAwareMJLS(n_regimes=5)
+        enriched["regime_id"] = int(regime_detector.step_viterbi(vec))
+
+    return enriched
+
+
 # ── Rev 3.0: GCN Graph Laplacian utilities ────────────────────────────────────
 
 def _build_normalized_laplacian(n_nodes: int, edges: list) -> np.ndarray:

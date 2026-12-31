@@ -17,7 +17,7 @@ class SharedMemoryArray:
         self.name = name
         self.shape = shape
         # FORCE FLOAT32 to halve memory footprint
-        self.dtype = np.dtype(np.float32) if dtype == np.float64 else dtype
+        self.dtype = np.dtype(np.float32) if dtype in (np.float64, np.float32) else np.dtype(dtype)
         self.create = create
         self.size = int(np.prod(self.shape) * self.dtype.itemsize)
         self.shm = None
