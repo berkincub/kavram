@@ -35,7 +35,7 @@ def test_stpa_library_and_propagation_bound():
 
 def test_fdia_attack_injection_modifies_vector():
     fdia = JacobianFDIA()
-    base = np.array([22.0, 45.0, 450.0, 3.5, 0.03, 101.3, 70.0], dtype=np.float64)
+    base = np.array([22.0, 0.03, 450.0], dtype=np.float64)
     attacked = fdia.generate_stealthy_attack(base, target_deviation=2.5)
     assert attacked.shape == base.shape
     assert np.all(np.isfinite(attacked))
