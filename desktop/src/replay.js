@@ -59,7 +59,11 @@ export function analyzeRows(rows, sensorColumns) {
   const medians = new Map();
   const deviations = new Map();
   for (const column of sensorColumns) {
-    const values = rows.map((row) => Number(row[column])).filter(Number.isFinite);
+    const values = rows
+      .map((row) => row[column])
+      .filter((value) => value !== null && value !== undefined && String(value).trim() !== "")
+      .map(Number)
+      .filter(Number.isFinite);
     const sorted = [...values].sort((left, right) => left - right);
     const median = quantileMedian(sorted);
     const absoluteDeviations = values.map((value) => Math.abs(value - median)).sort((a, b) => a - b);
@@ -69,7 +73,9 @@ export function analyzeRows(rows, sensorColumns) {
 
   const flagged = rows.map((row) => {
     const sensors = sensorColumns.filter((column) => {
-      const value = Number(row[column]);
+      const rawValue = row[column];
+      if (rawValue === null || rawValue === undefined || String(rawValue).trim() === "") return false;
+      const value = Number(rawValue);
       const median = medians.get(column);
       const mad = deviations.get(column);
       const threshold = mad === 0 ? 0 : mad * 4.5;

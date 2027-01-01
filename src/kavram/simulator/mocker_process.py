@@ -1,12 +1,7 @@
-"""
-mocker/mocker_process.py — ADVERSARIAL_SIMULATOR: The Storyteller (Process Entry Point)
-=========================================================================
-ADVERSARIAL_SIMULATOR is a separate CPU process that generates STPA-based adversarial
-sensor sequences and broadcasts them over MQTT.
+"""Entry point for the STPA scenario simulator.
 
-It replaces the legacy random.choice() approach with formally-defined
-Unsafe Control Actions from the STPA UCA library. Each scenario is a
-logically-sequenced physical failure story.
+The simulator generates sensor sequences from defined unsafe control actions
+and publishes them over MQTT.
 
 Run standalone:
     python -m adversarial_simulator.mocker_process
@@ -53,10 +48,9 @@ UCA_NODE_AFFINITIES: Dict[str, List[str]] = {
 }
 
 
-class StorytellerEngine:
+class ScenarioSimulatorEngine:
     """
-    Orchestrates STPA-based adversarial story arcs.
-    Replaces the old random ScenarioManager with causal intelligence.
+    Orchestrates STPA-based scenario sequences.
     """
 
     def __init__(self, mqtt_client):
@@ -165,7 +159,7 @@ class StorytellerEngine:
         return attack_payloads
 
     def trigger_scenario(self, uca: UnsafeControlAction, override_target_node: str = None, severity_multiplier: float = 1.0) -> ScenarioArc:
-        """Initiate a new causal story arc from a UCA definition."""
+        """Start a scenario from an unsafe control action definition."""
         scenario_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uca.uca_id}"
         
         if override_target_node:
@@ -199,11 +193,11 @@ class StorytellerEngine:
         self._arc_history.append(scenario_id)
 
         print(f"\n[ADVERSARIAL_SIMULATOR] {'='*50}")
-        print(f"[ADVERSARIAL_SIMULATOR] HIKAYE DONGUSU BASLATILDI: {uca.uca_id}")
-        print(f"[ADVERSARIAL_SIMULATOR] Kontrolor: {uca.controller} | Aksiyon: {uca.action}")
-        print(f"[ADVERSARIAL_SIMULATOR] Tehlike Sinifi: {uca.hazard_class}")
-        print(f"[ADVERSARIAL_SIMULATOR] Hedefler: {target_nodes}")
-        print(f"[ADVERSARIAL_SIMULATOR] Nedensellik Formulu: {uca.do_calc_formula}")
+        print(f"[ADVERSARIAL_SIMULATOR] Scenario started: {uca.uca_id}")
+        print(f"[ADVERSARIAL_SIMULATOR] Controller: {uca.controller} | Action: {uca.action}")
+        print(f"[ADVERSARIAL_SIMULATOR] Hazard class: {uca.hazard_class}")
+        print(f"[ADVERSARIAL_SIMULATOR] Targets: {target_nodes}")
+        print(f"[ADVERSARIAL_SIMULATOR] Causal formula: {uca.do_calc_formula}")
         print(f"[ADVERSARIAL_SIMULATOR] {'='*50}\n")
 
         # Publish STPA ground truth signal
@@ -307,7 +301,7 @@ def run_adversarial_simulator(stop_event: multiprocessing.Event = None) -> None:
             if active_nodes:
                 NODE_IDS = active_nodes
                 ZONE_MAP = {nid: cfg.zones[i % len(cfg.zones)] for i, nid in enumerate(NODE_IDS)}
-                print(f"[ADVERSARIAL_SIMULATOR] Storyteller dynamically mapped to {len(NODE_IDS)} GCN topology nodes.")
+                print(f"[ADVERSARIAL_SIMULATOR] Mapped {len(NODE_IDS)} GCN topology nodes.")
         except Exception as e:
             print(f"[ADVERSARIAL_SIMULATOR] Failed to load mapped nodes: {e}")
 
@@ -347,9 +341,9 @@ def run_adversarial_simulator(stop_event: multiprocessing.Event = None) -> None:
         print(f"[ADVERSARIAL_SIMULATOR] Cannot connect to MQTT broker - {e}")
         return
 
-    engine = StorytellerEngine(client)
+    engine = ScenarioSimulatorEngine(client)
     
-    print("\n[ADVERSARIAL_SIMULATOR] 🔥 AGRESİF MOD DEVREDE: Bilimsel & İstatistiki Sürekli Saldırı Döngüsü Başlatıldı...")
+    print("\n[ADVERSARIAL_SIMULATOR] STPA scenario simulation active.")
 
     uca_idx = 0
     next_auto_attack_time = time.time() + 2.0
@@ -384,24 +378,24 @@ def run_adversarial_simulator(stop_event: multiprocessing.Event = None) -> None:
                 target_uca_id = uca_map.get(threat_name, "UCA-001")
                 uca = next((u for u in UCA_LIBRARY if u.uca_id == target_uca_id), UCA_LIBRARY[0])
                 
-                # Overwrite internal UCA causal story with policy intent if user chose manual policy
+                # Add the selected manual policy to the scenario context.
                 uca.causal_story = f"[MANUAL OVERRIDE: {policy} | SEVERITY: {severity}x] " + uca.causal_story
                 
                 engine.trigger_scenario(uca, override_target_node=node_id, severity_multiplier=severity / 10.0)
-                print(f"[ADVERSARIAL_SIMULATOR] 🔴 MANUAL ATTACK FIRED: {threat_name} on {node_id}")
+                print(f"[ADVERSARIAL_SIMULATOR] Manual scenario triggered: {threat_name} on {node_id}")
 
             elif not engine.active_arc and time.time() >= next_auto_attack_time:
-                # Continuous Aggressive Mode: Rotates through formal STPA scenarios with >= 2.0x threshold-breaking severity
+                # Rotate through configured STPA scenarios.
                 uca = UCA_LIBRARY[uca_idx % len(UCA_LIBRARY)]
                 uca_idx += 1
                 engine.trigger_scenario(uca, severity_multiplier=2.2)
-                print(f"[ADVERSARIAL_SIMULATOR] ⚡ [AGRESİF MOD] Otonom STPA Senaryosu Başlatıldı: {uca.uca_id} ({uca.hazard_class} - {uca.hazard[:50]})")
+                print(f"[ADVERSARIAL_SIMULATOR] STPA scenario started: {uca.uca_id} ({uca.hazard_class})")
 
             engine.step()
             
             if engine.active_arc and engine.active_arc.phase == "RESOLVED":
                 engine.finalize_arc()
-                next_auto_attack_time = time.time() + 3.0  # 3-second recovery window before launching next aggressive arc
+                next_auto_attack_time = time.time() + 3.0  # Allow recovery before the next scenario.
                 
             time.sleep(cfg.publish_interval)
 

@@ -1,1 +1,1 @@
-# mocker — The Storyteller process package
+# STPA scenario simulator package.

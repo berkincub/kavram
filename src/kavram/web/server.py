@@ -27,10 +27,10 @@ from kavram.defender.backend.db import (
     set_system_flag,
 )
 
-logging.basicConfig(level=logging.INFO, format="[PULSE API] %(message)s")
+logging.basicConfig(level=logging.INFO, format="[KAVRAM API] %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="PULSE Cyber-Physical Command Center")
+app = FastAPI(title="Kavram Python Research API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -80,7 +80,7 @@ async def index():
     if index_path.exists():
         with open(index_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read(), status_code=200)
-    return HTMLResponse(content="<h1>PULSE Initializing...</h1><p>index.html not found.</p>", status_code=404)
+    return HTMLResponse(content="<h1>Kavram is starting</h1><p>Web interface is unavailable.</p>", status_code=404)
 
 
 @app.get("/api/health")
@@ -246,10 +246,8 @@ async def chat(req: Request):
     except Exception:
         system_context = "System context unavailable."
     
-    system_prompt = f"""You are PULSE, an AI facility management assistant for a smart building cyber-physical system. You monitor sensors, anomalies, and maintenance tickets in real-time. You speak concisely and professionally like a command center AI. Always refer to yourself as PULSE.
-
-CRITICAL INSTRUCTION:
-Always include a 'COUNTERFACTUAL:' section at the end of your response predicting what happens if the current open anomalies are ignored for the next 120 seconds.
+    system_prompt = f"""You are Kavram, a local facility data assistant. Use concise, professional language.
+Report only facts present in the supplied system context. Do not invent diagnoses, forecasts, counterfactuals, or physical actions. Clearly state when the available context is insufficient.
 
 CURRENT SYSTEM STATE:
 {system_context}"""
@@ -267,11 +265,11 @@ CURRENT SYSTEM STATE:
                 }
             )
             data = response.json()
-            return {"response": data.get("response", "[PULSE] No response from model.")}
+            return {"response": data.get("response", "[KAVRAM] No response from model.")}
     except httpx.ConnectError:
-        return {"response": "[PULSE] Ollama not reachable. Start Ollama with: ollama serve"}
+        return {"response": "[KAVRAM] Ollama is unavailable. Start Ollama with: ollama serve"}
     except Exception as e:
-        return {"response": f"[PULSE] Error: {str(e)}"}
+        return {"response": f"[KAVRAM] Request failed: {str(e)}"}
 
 
 # --- Anomaly Injection Endpoints ---
@@ -382,7 +380,7 @@ async def execute_max_pressure(
     request: Request,
     _: None = Depends(require_operator_auth),
 ):
-    """Phase 3: Maximum Pressure Protocol Execution"""
+    """Apply the confirmed ticket and alert-state update."""
     body = await request.json()
     if body.get("confirmation") != "CONFIRM_MAXIMUM_PRESSURE":
         return JSONResponse(status_code=400, content={"error": "Explicit HITL confirmation required"})
@@ -393,7 +391,7 @@ async def execute_max_pressure(
     conn = get_connection()
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
-    # 1. Hard Override all open tickets
+    # Mark all open tickets as overridden.
     with conn:
         conn.execute("""
             UPDATE maintenance_tickets
@@ -401,29 +399,32 @@ async def execute_max_pressure(
             WHERE status = 'OPEN'
         """, (now, now))
         
-    # 2. Alarm Suppression (Debounce all nodes for 300 seconds)
+    # Suppress alerts for all nodes for 300 seconds.
     spaces = get_all_spaces()
     lockout_until = time.time() + 300.0
     for space in spaces:
         _lockout_registry[space['global_id']] = lockout_until
         
-    # 3. Clear all active manual injections
+    # Clear active manual test injections.
     _active_injections.clear()
     
-    # 4. Tamper-evident chained audit log
+    # Append the state change to the chained audit log.
     try:
-        append_audit_log("MAXIMUM_PRESSURE_ACTIVATED", details="Operator executed Maximum Pressure Protocol. Hard override applied to all active tickets and nodes suppressed.")
+        append_audit_log(
+            "MAXIMUM_PRESSURE_ACTIVATED",
+            details="Open tickets were overridden and node alerts were suppressed for 300 seconds.",
+        )
     except Exception as e:
-        logger.error(f"Failed to append max pressure audit log: {e}")
+        logger.error(f"Failed to append state update audit log: {e}")
         
-    # 5. Incident Report generation (simulated as writing to a text file)
+    # Write a local report of the state change.
     try:
         report_path = ROOT_DIR / "outputs" / f"incident_report_{int(time.time())}.txt"
         with open(report_path, "w", encoding="utf-8") as f:
-            f.write("=== MAXIMUM PRESSURE INCIDENT REPORT ===\n")
+            f.write("=== HIGH-RISK STATE UPDATE ===\n")
             f.write(f"Timestamp: {now}\n")
-            f.write("Action: MAXIMUM PRESSURE PROTOCOL EXECUTED\n")
-            f.write("Status: All tickets overridden, sensors suppressed.\n")
+            f.write("Action: Open tickets overridden; node alerts suppressed for 300 seconds.\n")
+            f.write("Status: State update completed.\n")
     except Exception:
         import sys
         import traceback
@@ -431,7 +432,7 @@ async def execute_max_pressure(
         traceback.print_exc()
         sys.stderr.write("\033[0m")
         
-    return JSONResponse(content={"status": "success", "message": "Maximum Pressure Protocol Activated."})
+    return JSONResponse(content={"status": "success", "message": "Ticket and alert states updated."})
 
 # --- Server-Sent Events (SSE) Stream ---
 

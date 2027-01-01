@@ -24,3 +24,10 @@ test("reports measurable anomalies without fabricating ground-truth metrics", ()
   assert.equal(result.falseAlarmRate, null);
   assert.equal(result.energySaved, null);
 });
+
+test("ignores missing sensor readings instead of treating them as zero", () => {
+  const rows = [{ supply_temp: "10" }, { supply_temp: "10" }, { supply_temp: "10" }, { supply_temp: "" }];
+  const result = analyzeRows(rows, ["supply_temp"]);
+  assert.equal(result.flagged[3].anomalous, false);
+  assert.equal(result.anomalyRows, 0);
+});

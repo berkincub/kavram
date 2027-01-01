@@ -1,11 +1,7 @@
-"""
-mocker/causal_sequencer.py — Judea Pearl Causal Story Builder
-=============================================================
-Implements Pearl's Ladder of Causation to build realistic, logically-
-sequenced physical failure narratives for each STPA UCA.
+"""Build causal scenario sequences using Pearl's Ladder of Causation.
 
 Level 1 (Association):  What sensors correlate with this UCA?
-Level 2 (Intervention): If we do(X), what Y results? — inject attack
+Level 2 (Intervention): If we do(X), what Y results? — apply an intervention
 Level 3 (Counterfactual): Had X not occurred, Y would not have happened.
 """
 from __future__ import annotations
@@ -24,13 +20,7 @@ class SensorDelta:
 
 
 def build_deltas_for_uca(uca: UnsafeControlAction, elapsed: float) -> Dict[str, float]:
-    """
-    Given a UCA and elapsed time (seconds since scenario start), compute
-    the sensor perturbation deltas to apply to the baseline reading.
-
-    This is the core of Pearl's INTERVENTION layer:
-        For each sensor channel, compute  delta_y = f(do(action), elapsed)
-    """
+    """Compute sensor perturbations from the UCA and elapsed scenario time."""
     sig  = uca.sensor_signature
     out: Dict[str, float] = {}
 

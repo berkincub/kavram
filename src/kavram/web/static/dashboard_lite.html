@@ -120,10 +120,10 @@
 
     <script>
         function getOperatorHeaders(extraHeaders = {}) {
-            let token = sessionStorage.getItem('pulseOperatorToken');
+            let token = sessionStorage.getItem('kavramOperatorToken');
             if (!token) {
                 token = window.prompt('Operator bearer token');
-                if (token) sessionStorage.setItem('pulseOperatorToken', token);
+                if (token) sessionStorage.setItem('kavramOperatorToken', token);
             }
             if (!token) throw new Error('Operator bearer token is required');
             return Object.assign({ 'Authorization': `Bearer ${token}` }, extraHeaders);

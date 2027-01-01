@@ -87,7 +87,7 @@ _MOCK_GRAPH = nx.Graph()
 _MOCK_GRAPH.add_nodes_from(MOCK_SPACES.keys())
 _MOCK_GRAPH.add_edges_from(MOCK_EDGES)
 
-# ── Colour palette (Stark HUD) ─────────────────────────────────────────────────
+# Color palette for the facility dashboard.
 NEON_BLUE  = "#00D4FF"
 NEON_RED   = "#FF004C"
 NEON_GREEN = "#00FF9C"

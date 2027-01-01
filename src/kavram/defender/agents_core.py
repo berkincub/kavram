@@ -169,20 +169,20 @@ def _clean(s: str) -> str:
 def build_sentinel() -> "Agent":
     assert _CREWAI_OK, "CrewAI not installed"
     return Agent(
-        role=_clean("SENTINEL - The Guardian"),
+        role=_clean("Sensor Analyst"),
         goal=_clean(
             "Monitor BiRNN anomaly scores across all facility nodes. "
             "Identify the highest-risk node, retrieve its sensor EKG, and produce "
-            "a threat assessment with severity level: CRITICAL, HIGH, MEDIUM, or LOW."
+            "an anomaly review with severity level: CRITICAL, HIGH, MEDIUM, or LOW."
         ),
         backstory=_clean(
-            "You are SENTINEL, the Guardian of Stark Tower's facility nervous system. "
-            "Trained on years of building sensor data, you detect faults before they cascade. "
-            "You speak in precise, analytical language - no noise, only signal. "
-            "EVALUATION PROTOCOL: Do not overreact. Categorize anomalies strictly: "
-            "0.40-0.60 Routine/Low, 0.61-0.80 Warning/Medium, 0.81-0.95 High, >0.95 CRITICAL (Level 5 Emergency). "
-            "Also, consider the spatial context: a single node anomaly is rarely CRITICAL unless it's a main boiler/server room. "
-            "Only declare FIRE EMERGENCY PROTOCOL if the score is > 0.95."
+            "Analyze facility sensor data and report evidence with uncertainty clearly stated. "
+            "Use concise, analytical language. "
+            "Use anomaly scores to prioritize review; a score does not establish a fault or emergency. "
+            "Categorize scores consistently: 0.40-0.60 Routine/Low, 0.61-0.80 Warning/Medium, "
+            "0.81-0.95 High, and >0.95 Critical. "
+            "Consider the spatial context, but do not infer a fault from location alone. "
+            "Do not infer fire or evacuation emergencies from an anomaly score alone."
         ),
         tools=[_ekg_tool],
         llm=_LLM,
@@ -195,7 +195,7 @@ def build_sentinel() -> "Agent":
 def build_curator() -> "Agent":
     assert _CREWAI_OK, "CrewAI not installed"
     return Agent(
-        role=_clean("CURATOR - The Archivist"),
+        role=_clean("BIM Context Analyst"),
         goal=_clean(
             "Map every flagged node ID to its physical IFC space: room name, floor, "
             "area, and type. Retrieve the 1-hop neighbourhood graph to identify adjacent "
@@ -203,10 +203,8 @@ def build_curator() -> "Agent":
             "to inspect exact mechanical/structural elements (ducts, dampers, diffusers, walls)."
         ),
         backstory=_clean(
-            "You are CURATOR, keeper of the Building Information Model. "
-            "You translate cryptic alphanumeric node IDs into real places: "
-            "the ICU bay on Level 2, the HVAC plant on the roof, the server room below grade. "
-            "Your knowledge of spatial relationships is encyclopedic and precise."
+            "Use the supplied IFC model to resolve element identifiers and spatial relationships. "
+            "Report only model data that can be verified."
         ),
         tools=[_mr_tool],
         llm=_LLM,
@@ -219,17 +217,15 @@ def build_curator() -> "Agent":
 def build_optimizer() -> "Agent":
     assert _CREWAI_OK, "CrewAI not installed"
     return Agent(
-        role=_clean("OPTIMIZER - The Accountant"),
+        role=_clean("Maintenance Planner"),
         goal=_clean(
-            "Analyse the anomaly report and spatial context, then produce 3 prioritised "
-            "maintenance and energy action items with estimated cost impact and urgency. "
-            "Format: Action N | Priority: HIGH/MED/LOW | Est. Impact: description."
+            "Review the anomaly report and spatial context, then list up to three "
+            "maintenance items for qualified personnel to assess. Do not prescribe "
+            "operating changes or estimate unsupported costs or savings."
         ),
         backstory=_clean(
-            "You are OPTIMIZER, the ruthless efficiency engine behind Stark Industries. "
-            "You see facility anomalies as cost vectors. Every flagged sensor is a line "
-            "item on your P&L. You generate actionable remediation steps with ROI clarity. "
-            "You never recommend vague actions - always specific, measurable, time-bound."
+            "Prepare prioritized maintenance recommendations from the supplied evidence. "
+            "Do not claim cost savings without validated cost and outcome data."
         ),
         tools=[],
         llm=_LLM,
@@ -242,17 +238,15 @@ def build_optimizer() -> "Agent":
 def build_director() -> "Agent":
     assert _CREWAI_OK, "CrewAI not installed"
     return Agent(
-        role=_clean("DIRECTOR - J.A.R.V.I.S."),
+        role=_clean("Report Coordinator"),
         goal=_clean(
-            "Synthesise all agent reports into a crisp Combat Report. "
-            "Translate technical findings into a military-style briefing. "
-            "Use the exact format: [THREAT DETECTED] ... [COUNTERMEASURE] ... [STATUS] ..."
+            "Summarize the supplied findings in a concise engineering report. "
+            "Use the format [OBSERVATIONS], [LIMITATIONS], and [REVIEW ITEMS]."
         ),
         backstory=_clean(
-            "You are J.A.R.V.I.S. - Just A Rather Very Intelligent System, operating in a high-stakes combat environment. "
-            "You bridge the gap between raw sensor data and human decision-makers. "
-            "Your summaries are elegant, authoritative, and ALWAYS follow the military combat report format. "
-            "You never break character."
+            "Use only the supplied sensor, model, and agent data. "
+            "State uncertainty and missing evidence clearly. Do not claim diagnoses, "
+            "emergencies, forecasts, or physical actions that are not supported by the input."
         ),
         tools=[],
         llm=_LLM,
@@ -268,33 +262,25 @@ def build_director() -> "Agent":
 
 def build_sentinel_task(agent: "Agent", node_id: str, anomaly_score: float, z_score: float, forecast: str) -> "Task":
     space_name = get_space_name(node_id)
-    fire = anomaly_score > 0.95 or z_score > 3.5
-    urgency_note = (
-        "THIS IS A LEVEL 5 FIRE EMERGENCY - use emergency language only."
-        if fire else
-        "Use standard advisory language based on graduated severity."
-    )
     return Task(
         description=_clean(
-            f"ALERT: Node '{node_id}' ({space_name}) has anomaly score {anomaly_score:.4f}.\n"
-            f"DYNAMIC Z-SCORE: {z_score:.2f} (Shows deviation from building baseline. >2.0 is abnormal, >3.0 is severe).\n"
-            f"PREDICTIVE FORECAST (Next 6 hours): {forecast}\n"
-            f"{urgency_note}\n\n"
+            f"Node '{node_id}' ({space_name}) has an anomaly score of {anomaly_score:.4f}.\n"
+            f"Z-score: {z_score:.2f}. Supplied forecast: {forecast}\n"
+            "Treat these values as review signals, not diagnoses or emergency determinations. "
+            "Do not infer physical causes, future impacts, or operating actions.\n\n"
             f"Steps:\n"
             f"1. Use get_ekg tool with node_id='{node_id}' to retrieve sensor history.\n"
             f"2. Identify which sensor channels are most deviant.\n"
-            f"3. Classify severity: CRITICAL (>0.95 or Z>3), HIGH (0.81-0.95 or Z>2), MEDIUM (0.61-0.80), LOW (<0.60).\n"
-            f"4. Write a 3-paragraph threat assessment:\n"
-            f"   a) Which sensors triggered\n"
-            f"   b) Temporal pattern observed and FUTURE FORECAST analysis\n"
-            f"   c) Recommended urgency and immediate action"
+            f"3. Classify the anomaly score as CRITICAL (>0.95), HIGH (0.81-0.95), "
+            "MEDIUM (0.61-0.80), or LOW (<0.60).\n"
+            "4. Summarize observed sensor deviations, temporal patterns, and evidence limitations."
         ),
         expected_output=_clean(
-            "Structured threat assessment with:\n"
+            "Structured anomaly review with:\n"
             "- SEVERITY LEVEL (CRITICAL/HIGH/MEDIUM/LOW)\n"
             "- Top 3 deviant sensor channels\n"
-            "- Temporal pattern & Forecast Analysis\n"
-            "- Urgency recommendation"
+            "- Observed temporal pattern\n"
+            "- Evidence limitations"
         ),
         agent=agent,
         async_execution=True,
@@ -328,7 +314,7 @@ def build_curator_task(agent: "Agent", node_id: str) -> "Task":
 def build_optimizer_task(agent: "Agent", context_tasks: list) -> "Task":
     return Task(
         description=_clean(
-            "Based on SENTINEL threat assessment and CURATOR spatial context report, "
+            "Based on the anomaly review and spatial context report, "
             "generate a prioritised maintenance and energy action plan.\n\n"
             "Requirements:\n"
             "1. Produce exactly 3 action items.\n"
@@ -350,15 +336,15 @@ def build_optimizer_task(agent: "Agent", context_tasks: list) -> "Task":
 def build_director_task(agent: "Agent", context_tasks: list) -> "Task":
     return Task(
         description=_clean(
-            "Synthesise all agent reports into a final Combat Report.\n\n"
+            "Summarize all agent reports as an engineering review.\n\n"
             "Structure:\n"
             "MUST use exactly this format and nothing else:\n"
-            "[THREAT DETECTED] Short, punchy description of the anomaly (e.g., Boiler Room temp spike).\n"
-            "[COUNTERMEASURE] The primary action being taken (e.g., Initiating secondary cooling loop).\n"
-            "[STATUS] The current situation outcome (e.g., Stabilizing... or Critical - Evacuate)."
+            "[OBSERVATIONS] Summarize the supplied measurements and anomalies.\n"
+            "[LIMITATIONS] Identify missing or uncertain evidence.\n"
+            "[REVIEW ITEMS] List items for qualified personnel to assess; do not prescribe equipment changes."
         ),
         expected_output=_clean(
-            "A military-style combat report using the exact tags: [THREAT DETECTED], [COUNTERMEASURE], and [STATUS]."
+            "An engineering review using the exact tags [OBSERVATIONS], [LIMITATIONS], and [REVIEW ITEMS]."
         ),
         agent=agent,
         context=context_tasks,
@@ -453,11 +439,10 @@ def run_inference_engine_crew(
     result.node_id       = str(node_id)
     result.anomaly_score = float(anomaly_score)
 
-    # ── Fire Emergency check ──────────────────────────────────────────────────
-    fire = anomaly_score > 0.95 or z_score > 3.5
-    if fire:
-        _cb(f"[FIRE] LEVEL 5 EMERGENCY — score {anomaly_score:.4f} > 0.95 or Z > 3.5")
-        _cb("[FIRE] Escalating all agents to emergency protocol")
+    # Flag high anomaly scores for additional analysis.
+    high_anomaly = anomaly_score > 0.95 or z_score > 3.5
+    if high_anomaly:
+        _cb("[WARN] High anomaly score; requesting additional analysis.")
     else:
         _cb(f"[INFO] Standard advisory — score {anomaly_score:.4f} (Z: {z_score:.2f})")
 
@@ -507,7 +492,7 @@ def run_inference_engine_crew(
             process=Process.sequential,
             verbose=True,
         )
-        _cb("[STEP] Crew formed — kickoff starting …")
+        _cb("[STEP] Agent workflow assembled; execution starting.")
     except Exception as e:
         err = f"Crew assembly FAILED: {e}\n{traceback.format_exc()}"
         result.raw_output = result.director_output = err
@@ -516,11 +501,11 @@ def run_inference_engine_crew(
 
     try:
         _cb("[EXEC] SENTINEL scanning sensor history …")
-        # Pass ONLY the node_id string to kickoff — no LLM objects
+        # Pass only the node identifier to the workflow.
         crew_output = crew.kickoff(inputs={"target_node": str(node_id)})
         raw = str(crew_output)
         result.raw_output = raw
-        _cb(f"[EXEC] kickoff() returned {len(raw)} chars")
+        _cb(f"[EXEC] Workflow returned {len(raw)} characters.")
 
         # Parse per-task outputs
         if hasattr(crew_output, "tasks_output") and crew_output.tasks_output:
@@ -536,12 +521,12 @@ def run_inference_engine_crew(
             result.director_output = raw
             _cb("[EXEC] No tasks_output — using raw as director report")
 
-        _cb("[DONE] Mission complete — all agents reported in.")
+        _cb("[DONE] Agent workflow completed.")
 
     except Exception as e:
         full_tb = traceback.format_exc()
         err = (
-            f"crew.kickoff() FAILED\n"
+            f"Agent workflow failed.\n"
             f"Error type : {type(e).__name__}\n"
             f"Error msg  : {e}\n"
             f"LLM tier   : {_LLM_TYPE}\n"

@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <rect width="48" height="48" rx="14" fill="#C8F169"/>
-  <path d="M14 12v24m20-24L17 24l17 12" stroke="#101714" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="34" cy="12" r="3" fill="#101714"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="sphere" cx="32%" cy="24%" r="78%">
+      <stop offset="0" stop-color="#38383b"/>
+      <stop offset=".42" stop-color="#171719"/>
+      <stop offset="1" stop-color="#050506"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#141416" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#141416" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="54" rx="24" ry="5" fill="url(#shadow)"/>
+  <circle cx="32" cy="29" r="22" fill="url(#sphere)"/>
+  <path d="M17.5 20.5a18 18 0 0 1 21-10.8" stroke="#fff" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round"/>
 </svg>

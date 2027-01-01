@@ -1,17 +1,4 @@
-"""
-dashboard_v2.py — STARK INDUSTRIES HUD — ACPS_V5. MISSION CONTROL
-========================================================================
-Launch with:
-    py -3.12 -m streamlit run dashboard_v2.py
-
-Navigation pages
-----------------
-  1. Global Overview   — Live anomaly heatmap + top risk nodes
-  2. Sentinel          — EKG viewer for any node
-  3. Curator           — IFC spatial map (1-hop neighbourhood)
-  4. Optimizer         — Action plan generator
-  5. InferenceEngine (Mission Control) — Full CrewAI run with streaming thoughts
-"""
+"""Legacy Streamlit dashboard for facility research and analysis."""
 
 from __future__ import annotations
 
@@ -19,6 +6,7 @@ import time
 import traceback
 import threading
 from pathlib import Path
+from html import escape
 import sys
 
 ROOT = Path(__file__).parent
@@ -64,7 +52,7 @@ def _check_ollama() -> tuple[bool, str]:
 
 # ── Page Config ───────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="ACPS_V5. — Stark Industries Facility HUD",
+    page_title="Kavram — Facility Research Dashboard",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -247,19 +235,19 @@ st.markdown("""
 with st.sidebar:
     st.markdown("""
     <div class="sidebar-brand">
-      <h2>⚡ ACPS_V5.</h2>
-      <p>STARK INDUSTRIES FACILITY AI</p>
+      <h2>KAVRAM</h2>
+      <p>FACILITY DATA ANALYSIS</p>
     </div>
     """, unsafe_allow_html=True)
 
     page = st.radio(
-        "Command Center",
+        "Kavram Dashboard",
         [
-            "🌐 Global Overview",
-            "👁️ Sentinel",
-            "🗺️ Curator",
-            "⚙️ Optimizer",
-            "🤖 InferenceEngine (Mission Control)",
+            "Overview",
+            "Anomaly overview",
+            "Spatial context",
+            "Maintenance review",
+            "Inference analysis",
         ],
         label_visibility="hidden",
     )
@@ -304,7 +292,7 @@ with st.sidebar:
 if not _check_ollama()[0]:
     st.warning(
         f"🔌 **Ollama is unreachable!** Run `ollama serve` and `ollama pull qwen2.5:3b` "
-        f"before using Mission Control.  Detail: {_check_ollama()[1]}",
+        f"before running inference analysis. Detail: {_check_ollama()[1]}",
         icon="⚠️",
     )
 
@@ -323,10 +311,13 @@ def section_header(icon: str, title: str, subtitle: str = ""):
 
 
 def agent_card(title: str, content: str, border_color: str = NEON_BLUE):
+    safe_title = escape(str(title))
+    safe_content = escape(str(content or "")).replace("\n", "<br>")
+    safe_border_color = escape(str(border_color))
     st.markdown(f"""
-    <div class="agent-card" style="border-left-color: {border_color}">
-    <strong style="color:{border_color}; letter-spacing:1px">{title}</strong><br><br>
-    {content.replace(chr(10), '<br>')}
+    <div class="agent-card" style="border-left-color: {safe_border_color}">
+    <strong style="color:{safe_border_color}; letter-spacing:1px">{safe_title}</strong><br><br>
+    {safe_content}
     </div>
     """, unsafe_allow_html=True)
 
@@ -335,23 +326,23 @@ def agent_card(title: str, content: str, border_color: str = NEON_BLUE):
 #  PAGE 1 — Global Overview
 # ══════════════════════════════════════════════════════════════════════════════
 
-if page == "🌐 Global Overview":
-    section_header("🌐", "GLOBAL OVERVIEW",
-                   "Real-time facility risk assessment across all monitored nodes")
+if page == "Overview":
+    section_header(" ", "OVERVIEW",
+                   "Facility sensor and anomaly data")
 
     scores_df = get_anomaly_scores(top_n=20)
 
     # KPI row
-    n_critical = int((scores_df["anomaly_score"] > 0.80).sum())
-    n_high     = int(((scores_df["anomaly_score"] > 0.60) & (scores_df["anomaly_score"] <= 0.80)).sum())
+    n_elevated = int((scores_df["anomaly_score"] > 0.80).sum())
+    n_moderate = int(((scores_df["anomaly_score"] > 0.60) & (scores_df["anomaly_score"] <= 0.80)).sum())
     n_flagged  = int(scores_df["flagged"].sum()) if "flagged" in scores_df.columns else 0
     avg_score  = float(scores_df["anomaly_score"].mean())
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("🔴 Critical Nodes", n_critical,
-              delta=f"{n_critical} require immediate action" if n_critical else "None",
+    k1.metric("Scores > 0.80", n_elevated,
+              delta=f"{n_elevated} require review" if n_elevated else "None",
               delta_color="inverse")
-    k2.metric("🟡 High Risk Nodes", n_high)
+    k2.metric("Scores 0.61–0.80", n_moderate)
     k3.metric("⚠️ Total Flagged", n_flagged)
     k4.metric("📊 Avg Anomaly Score", f"{avg_score:.3f}")
 
@@ -401,21 +392,20 @@ if page == "🌐 Global Overview":
         st.plotly_chart(fig_bar, use_container_width=True)
 
     with col_right:
-        st.markdown("### 🏆 Top Risk Nodes")
+        st.markdown("### Highest anomaly scores")
         top5 = scores_df.head(5)
         for _, row in top5.iterrows():
             sc = row["anomaly_score"]
             color = NEON_RED if sc > 0.80 else NEON_GOLD if sc > 0.60 else NEON_BLUE
-            sev   = "CRITICAL" if sc > 0.80 else "HIGH" if sc > 0.60 else "MEDIUM"
             name  = get_space_name(row["node_id"])
             st.markdown(f"""
             <div style="background:#161B22; border:1px solid #21262D;
                         border-left:3px solid {color}; border-radius:6px;
                         padding:10px 14px; margin:6px 0; font-family:monospace; font-size:0.8rem">
-              <span style="color:{color}; font-weight:bold">{sev}</span>
+              <span style="color:{color}; font-weight:bold">ANOMALY SCORE</span>
               <span style="color:#8B949E; float:right">{sc:.4f}</span><br>
-              <span style="color:#C9D1D9">{name[:30]}</span><br>
-              <span style="color:#484F58; font-size:0.7rem">{row['node_id'][:24]}</span>
+              <span style="color:#C9D1D9">{escape(str(name)[:30])}</span><br>
+              <span style="color:#484F58; font-size:0.7rem">{escape(str(row['node_id'])[:24])}</span>
             </div>
             """, unsafe_allow_html=True)
 
@@ -450,9 +440,9 @@ if page == "🌐 Global Overview":
 #  PAGE 2 — Sentinel (EKG Viewer)
 # ══════════════════════════════════════════════════════════════════════════════
 
-elif page == "👁️ Sentinel":
-    section_header("👁️", "SENTINEL — THE GUARDIAN",
-                   "Sensor EKG analysis for any monitored node")
+elif page == "Anomaly overview":
+    section_header(" ", "ANOMALY OVERVIEW",
+                   "Sensor history and statistical screening scores")
 
     scores_df = get_anomaly_scores(top_n=20)
     node_options = scores_df["node_id"].tolist()
@@ -461,21 +451,20 @@ elif page == "👁️ Sentinel":
 
     col_ctrl, col_score = st.columns([2, 1])
     with col_ctrl:
-        chosen_label = st.selectbox("🎯 Select Target Node", labels)
+        chosen_label = st.selectbox("Select node", labels)
         chosen_id    = label_to_id[chosen_label]
 
     with col_score:
         row = scores_df[scores_df["node_id"] == chosen_id]
         sc  = float(row["anomaly_score"].iloc[0]) if not row.empty else 0.0
-        sev = "🔴 CRITICAL" if sc > 0.80 else "🟡 HIGH" if sc > 0.60 else "🔵 MEDIUM" if sc > 0.40 else "🟢 LOW"
-        st.metric("Anomaly Score", f"{sc:.4f}", delta=sev)
+        st.metric("Anomaly score", f"{sc:.4f}")
 
     # Manual node ID input
     custom_id = st.text_input("Or enter node ID manually:", placeholder="e.g. 1IjDNnD1b6tenKMZR0qHkx")
     target_id = custom_id.strip() if custom_id.strip() else chosen_id
 
-    if st.button("⚡ SCAN NODE — RETRIEVE EKG"):
-        with st.spinner(f"SENTINEL scanning {target_id}…"):
+    if st.button("Review sensor history"):
+        with st.spinner(f"Loading sensor history for {target_id}…"):
             fig = get_ekg(target_id)
         st.plotly_chart(fig, use_container_width=True)
 
@@ -483,26 +472,22 @@ elif page == "👁️ Sentinel":
         space = get_space_name(target_id)
         st.markdown(f"""
         <div class="agent-card" style="border-left-color: {NEON_BLUE}">
-        <strong style="color:{NEON_BLUE}">SENTINEL ASSESSMENT</strong><br><br>
-        Node: <code>{target_id}</code><br>
-        Space: <strong>{space}</strong><br>
+        <strong style="color:{NEON_BLUE}">ANOMALY REVIEW</strong><br><br>
+        Node: <code>{escape(str(target_id))}</code><br>
+        Space: <strong>{escape(str(space))}</strong><br>
         Anomaly Score: <strong style="color:{NEON_RED if sc > 0.60 else NEON_GOLD}">{sc:.4f}</strong><br>
-        Severity: <strong>{sev}</strong><br><br>
-        <em>Tip: Run "InferenceEngine (Mission Control)" for full AI-powered analysis.</em>
+        <em>Run inference analysis to review the selected facility data.</em>
         </div>
         """, unsafe_allow_html=True)
     else:
-        st.info("☝️ Select a node and click SCAN to view its sensor EKG.")
+        st.info("Select a node to view its sensor history.")
 
     # Always show top nodes table
     st.markdown("### 📋 Active Node Registry")
     display_df = scores_df.copy()
     display_df["Space Name"] = display_df["node_id"].apply(get_space_name)
-    display_df["Severity"] = display_df["anomaly_score"].apply(
-        lambda s: "CRITICAL" if s > 0.80 else "HIGH" if s > 0.60 else "MEDIUM" if s > 0.40 else "LOW"
-    )
     st.dataframe(
-        display_df[["Space Name", "node_id", "anomaly_score", "Severity"]]
+        display_df[["Space Name", "node_id", "anomaly_score"]]
         .rename(columns={"node_id": "Node ID", "anomaly_score": "Score"}),
         use_container_width=True,
         hide_index=True,
@@ -510,12 +495,12 @@ elif page == "👁️ Sentinel":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  PAGE 3 — Curator (IFC Spatial Map)
+#  PAGE 3 — Spatial context
 # ══════════════════════════════════════════════════════════════════════════════
 
-elif page == "🗺️ Curator":
-    section_header("🗺️", "CURATOR — THE ARCHIVIST",
-                   "IFC BIM spatial context and 1-hop neighbourhood mapping")
+elif page == "Spatial context":
+    section_header(" ", "SPATIAL CONTEXT",
+                   "IFC space and adjacency mapping")
 
     scores_df = get_anomaly_scores(top_n=20)
     node_options = scores_df["node_id"].tolist()
@@ -524,7 +509,7 @@ elif page == "🗺️ Curator":
 
     col_a, col_b = st.columns([2, 1])
     with col_a:
-        chosen_label = st.selectbox("🎯 Select Node to Map", labels)
+        chosen_label = st.selectbox("Select node", labels)
         chosen_id    = label_to_id[chosen_label]
     with col_b:
         space_info_key = None
@@ -540,8 +525,8 @@ elif page == "🗺️ Curator":
                               key="curator_manual")
     target_id = custom_id.strip() if custom_id.strip() else chosen_id
 
-    if st.button("🗺️ MAP SPATIAL CONTEXT"):
-        with st.spinner("CURATOR loading IFC topology…"):
+    if st.button("Load spatial context"):
+        with st.spinner("Loading IFC topology…"):
             fig = get_mr(target_id)
         st.plotly_chart(fig, use_container_width=True)
 
@@ -589,109 +574,41 @@ elif page == "🗺️ Curator":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  PAGE 4 — Optimizer (Action Plan)
+#  PAGE 4 — Maintenance review
 # ══════════════════════════════════════════════════════════════════════════════
 
-elif page == "⚙️ Optimizer":
-    section_header("⚙️", "OPTIMIZER — THE ACCOUNTANT",
-                   "Energy efficiency & maintenance action plan generator")
+elif page == "Maintenance review":
+    section_header(" ", "MAINTENANCE REVIEW",
+                   "Anomaly scores for engineering review")
 
     scores_df = get_anomaly_scores(top_n=10)
     top3 = scores_df.head(3)
 
-    st.markdown("### 🎯 High-Priority Remediation Targets")
+    st.markdown("### Anomaly scores for review")
     for i, (_, row) in enumerate(top3.iterrows()):
         sc   = row["anomaly_score"]
         name = get_space_name(row["node_id"])
-        col  = NEON_RED if sc > 0.80 else NEON_GOLD if sc > 0.60 else NEON_BLUE
 
-        with st.expander(f"**Action {i+1}** — {name}  |  Score: {sc:.4f}", expanded=(i==0)):
-            colA, colB = st.columns(2)
-            with colA:
-                st.markdown(f"**Node ID:** `{row['node_id'][:24]}`")
-                st.markdown(f"**Location:** {name}")
-                st.markdown(f"**Risk Score:** `{sc:.4f}`")
-                sev = "CRITICAL" if sc > 0.80 else "HIGH" if sc > 0.60 else "MEDIUM"
-                st.markdown(f"**Severity:** `{sev}`")
-
-            with colB:
-                # Generate action recommendations
-                if sc > 0.80:
-                    actions = [
-                        "🔴 **Immediate dispatch** of facilities technician within 2 hours",
-                        "🔒 **Isolate affected circuit** and switch to backup power feed",
-                        "📞 **Page on-call engineer** — potential safety hazard",
-                    ]
-                    impact = "Prevent potential equipment failure — est. $12,000 avoided cost"
-                    urgency = "IMMEDIATE (0–2h)"
-                elif sc > 0.60:
-                    actions = [
-                        "🟡 **Schedule inspection** within 24 hours",
-                        "📊 **Review HVAC setpoints** for this zone",
-                        "🔧 **Check sensor calibration** — possible drift detected",
-                    ]
-                    impact = "Reduce energy waste by ~15% in this zone — est. $800/month"
-                    urgency = "URGENT (24h)"
-                else:
-                    actions = [
-                        "🔵 **Log for next maintenance cycle** (weekly review)",
-                        "📈 **Trend monitoring** — no immediate action required",
-                        "💡 **Optimise lighting schedule** based on occupancy pattern",
-                    ]
-                    impact = "Preventive action — estimated $200/month energy saving"
-                    urgency = "ROUTINE (1 week)"
-
-                st.markdown("**Recommended Actions:**")
-                for act in actions:
-                    st.markdown(f"  {act}")
-                st.markdown(f"**⏱ Urgency:** `{urgency}`")
-                st.markdown(f"**💰 Est. Impact:** {impact}")
+        with st.expander(f"Node {i + 1} — {name} | Score: {sc:.4f}", expanded=(i == 0)):
+            st.markdown(f"**Node ID:** `{row['node_id'][:24]}`")
+            st.markdown(f"**Anomaly score:** `{sc:.4f}`")
+            st.info(
+                "This statistical indicator does not confirm a fault or determine "
+                "maintenance actions. Verify the source data before review."
+            )
 
     st.markdown("---")
-    st.markdown("### 📊 Energy Optimisation Opportunities")
-
-    rng = np.random.default_rng(42)
-    months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]
-    baseline = rng.uniform(8000, 12000, 6)
-    optimised = baseline * rng.uniform(0.78, 0.92, 6)
-
-    fig_energy = go.Figure()
-    fig_energy.add_trace(go.Bar(
-        name="Baseline Consumption",
-        x=months, y=baseline,
-        marker_color=NEON_RED, opacity=0.7
-    ))
-    fig_energy.add_trace(go.Bar(
-        name="Post-Optimisation (Forecast)",
-        x=months, y=optimised,
-        marker_color=NEON_GREEN, opacity=0.7
-    ))
-    fig_energy.update_layout(
-        barmode="group",
-        paper_bgcolor=BG_DARK, plot_bgcolor=BG_PANEL,
-        font=dict(color="#C9D1D9", family="monospace"),
-        xaxis=dict(gridcolor=GRID_COLOR),
-        yaxis=dict(gridcolor=GRID_COLOR, title="kWh"),
-        legend=dict(bgcolor="rgba(22,27,34,0.8)", bordercolor=GRID_COLOR),
-        margin=dict(l=10, r=10, t=20, b=40),
-        height=300,
-        title=dict(text="<b>Energy Baseline vs Optimised Forecast</b>",
-                   font=dict(color=NEON_BLUE, size=14, family="monospace")),
-    )
-    st.plotly_chart(fig_energy, use_container_width=True)
-
-    savings = float((baseline - optimised).sum())
-    st.metric("💰 Total Projected Savings", f"{savings:,.0f} kWh",
-              delta=f"≈ ${savings * 0.12:,.0f} / 6 months")
+    st.markdown("### Energy impact")
+    st.info("Not estimated: no validated baseline or counterfactual energy model is configured.")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  PAGE 5 — InferenceEngine Mission Control
+#  PAGE 5 — Inference analysis
 # ══════════════════════════════════════════════════════════════════════════════
 
-elif page == "🤖 InferenceEngine (Mission Control)":
-    section_header("🤖", "ACPS_V5. — MISSION CONTROL",
-                   "Full CrewAI multi-agent simulation with streaming agent thoughts")
+elif page == "Inference analysis":
+    section_header(" ", "Inference analysis",
+                   "Multi-agent analysis with streamed status updates")
 
     # State init
     if "acps_v5_running"  not in st.session_state: st.session_state.acps_v5_running  = False
@@ -706,30 +623,29 @@ elif page == "🤖 InferenceEngine (Mission Control)":
 
     col_cfg1, col_cfg2, col_cfg3 = st.columns([2, 1, 1])
     with col_cfg1:
-        chosen_label = st.selectbox("🎯 Target Node for Mission", labels)
+        chosen_label = st.selectbox("Select node", labels)
         chosen_id    = label_to_id[chosen_label]
     with col_cfg2:
         row = scores_df[scores_df["node_id"] == chosen_id]
         sc  = float(row["anomaly_score"].iloc[0]) if not row.empty else 0.0
-        st.metric("Risk Score", f"{sc:.4f}")
+        st.metric("Anomaly score", f"{sc:.4f}")
     with col_cfg3:
-        sev = "🔴 CRITICAL" if sc > 0.80 else "🟡 HIGH" if sc > 0.60 else "🔵 MEDIUM" if sc > 0.40 else "🟢 LOW"
-        st.metric("Severity", sev)
+        st.caption("Screening indicator only")
 
     st.markdown("---")
 
     # Agent manifest display
-    st.markdown("### 🧬 Agent Manifest")
+    st.markdown("### Analysis components")
     a1, a2, a3, a4 = st.columns(4)
     manifest = [
-        (a1, "⚡ SENTINEL", "The Guardian", NEON_BLUE,
-         "Scans sensor EKG\nIdentifies deviant channels\nClassifies threat severity"),
-        (a2, "📜 CURATOR", "The Archivist", NEON_GREEN,
-         "Maps node to IFC space\nBuilds 1-hop topology\nFlags adjacent risks"),
-        (a3, "💰 OPTIMIZER", "The Accountant", NEON_GOLD,
-         "Generates action plan\nEstimates cost impact\nPrioritises tasks"),
-        (a4, "🤖 DIRECTOR", "ACPS_V5.", "#A855F7",
-         "Synthesises all reports\nExecutive briefing\nAssigns mission status"),
+        (a1, "Sensor review", "Sensor history and anomaly scores", NEON_BLUE,
+         "Screens recorded readings\nLists deviating channels"),
+        (a2, "Spatial context", "IFC model mapping", NEON_GREEN,
+         "Maps nodes to IFC spaces\nLists adjacent spaces"),
+        (a3, "Maintenance review", "Evidence review", NEON_GOLD,
+         "Lists items for personnel review\nDoes not estimate cost or savings"),
+        (a4, "Engineering summary", "Evidence synthesis", "#A855F7",
+         "Summarizes supplied findings\nStates limitations"),
     ]
     for col, name, role, color, desc in manifest:
         col.markdown(f"""
@@ -747,7 +663,7 @@ elif page == "🤖 InferenceEngine (Mission Control)":
     # Run button
     run_col, _ = st.columns([1, 3])
     with run_col:
-        run_clicked = st.button("🚀 RUN SIMULATION", disabled=st.session_state.acps_v5_running)
+        run_clicked = st.button("RUN ANALYSIS", disabled=st.session_state.acps_v5_running)
 
     if run_clicked:
         st.session_state.acps_v5_running  = True
@@ -758,40 +674,37 @@ elif page == "🤖 InferenceEngine (Mission Control)":
     # ── Streaming execution ────────────────────────────────────────────────
     if st.session_state.acps_v5_running and st.session_state.acps_v5_result is None:
 
-        # Fire emergency banner
+        # Display a review notice for elevated anomaly scores.
         if sc > 0.40:
             st.markdown("""
             <div style="background: linear-gradient(135deg,#2D0000,#1A0000);
                         border: 2px solid #FF004C; border-radius:6px;
                         padding:14px 18px; margin:12px 0;
                         font-family:'Share Tech Mono',monospace; font-size:0.9rem">
-              <span style="color:#FF004C; font-size:1.2rem; font-weight:bold">🔥 FIRE EMERGENCY PROTOCOL ACTIVATED</span><br>
-              <span style="color:#FF6B6B">Anomaly magnitude exceeds 40% threshold — Level 5 emergency response initiated.</span><br>
-              <span style="color:#FF004C">SENTINEL escalating to all agents. Curator identifying evacuation routes.</span>
+              <strong style="color:#FF6B6B">HIGH ANOMALY SCORE</strong><br>
+              <span style="color:#FF6B6B">Review the source data. This indicator does not determine an emergency.</span><br>
+              <span style="color:#FF6B6B">No physical action is initiated by this analysis.</span>
             </div>
             """, unsafe_allow_html=True)
 
-        st.markdown("### 📡 Agent Thoughts (Live Stream)")
+        st.markdown("### Agent status updates")
         thought_area = st.empty()
-        progress     = st.progress(0, text="Initialising mission…")
+        progress     = st.progress(0, text="Initializing analysis…")
 
         thought_log: list[str] = []
 
         def _update_ui(msg: str):
             thought_log.append(f"[{time.strftime('%H:%M:%S')}] {msg}")
             display = "\n".join(thought_log[-50:])
-            thought_area.markdown(
-                f'<div class="thought-box">{display}</div>',
-                unsafe_allow_html=True,
-            )
+            thought_area.text(display)
 
-        _update_ui("🔋 Powering up ACPS_V5. multi-agent system…")
-        _update_ui(f"🎯 Mission target: {chosen_id}")
-        _update_ui(f"📊 Anomaly score: {sc:.4f}")
-        _update_ui("⏳ Verifying Ollama connection (qwen2.5:3b)…")
+        _update_ui("Starting analysis workflow.")
+        _update_ui(f"Selected node: {chosen_id}")
+        _update_ui(f"Anomaly score: {sc:.4f}")
+        _update_ui("Checking local model availability.")
         progress.progress(10, text="Connecting to Ollama…")
 
-        # Immediate Ollama check — fail fast with visible error
+        # Confirm Ollama availability before analysis.
         _ollama_ok, _ollama_msg = _check_ollama()
         if not _ollama_ok:
             _update_ui(f"❌ ABORT: {_ollama_msg}")
@@ -815,7 +728,7 @@ elif page == "🤖 InferenceEngine (Mission Control)":
             _update_ui(f"[INFO] LLM value: {str(_ac_mod._LLM)[:60]}")
             if _ac_mod._LLM_ERROR:
                 _update_ui(f"[WARN] LLM error log: {_ac_mod._LLM_ERROR}")
-            progress.progress(20, text="SENTINEL initialising...")
+            progress.progress(20, text="Reviewing sensor data...")
 
             # error_container catches thread exceptions
             result_container: list = []
@@ -851,13 +764,10 @@ elif page == "🤖 InferenceEngine (Mission Control)":
                 progress.progress(pct, text=f"Agents working{'.' * (dots + 1)}")
                 if thought_log:
                     display = "\n".join(thought_log[-50:])
-                    thought_area.markdown(
-                        f'<div class="thought-box">{display}</div>',
-                        unsafe_allow_html=True,
-                    )
+                    thought_area.text(display)
 
             t.join()
-            progress.progress(100, text="Mission complete!")
+            progress.progress(100, text="Processing complete.")
 
             # ── Result triage: thread error > bad result > success ────────────
             if error_container:
@@ -938,70 +848,40 @@ py -3.12 -m streamlit run dashboard_v2.py
             pass
 
 
-        # Fallback demo
+        # Inform users that the preview is not generated from facility data.
         st.markdown("---")
-        st.markdown("### 🎭 Demo Mode (Static Preview)")
-        st.markdown("""
-        <div class="agent-card" style="border-left-color:#00D4FF">
-        <strong style="color:#00D4FF">⚡ SENTINEL REPORT (DEMO)</strong><br><br>
-        SEVERITY: HIGH<br>
-        Top deviant channels: energy_consumption (+2.3σ), temperature (+1.8σ), CO2 (+1.5σ)<br>
-        Pattern: Sustained elevation over 6-hour window, not consistent with occupancy schedule.<br>
-        Urgency: Inspect within 24 hours. Possible HVAC fault or unscheduled equipment operation.
-        </div>
-        """, unsafe_allow_html=True)
-        st.markdown("""
-        <div class="agent-card" style="border-left-color:#00FF9C">
-        <strong style="color:#00FF9C">📜 CURATOR REPORT (DEMO)</strong><br><br>
-        Primary Space: ICU Bay 01 | Floor: Level 1 | Type: IfcSpace | Area: 34.2 m²<br>
-        Adjacent (1-hop): ICU Bay 02, Operating Room A, Main Corridor E<br>
-        Secondary Risk: Operating Room A (critical infrastructure — immediate adjacency)<br>
-        ⚠️ CRITICAL INFRASTRUCTURE PROXIMITY ALERT: ICU Bay 01 is adjacent to active surgical suite.
-        </div>
-        """, unsafe_allow_html=True)
-        st.markdown("""
-        <div class="agent-card" style="border-left-color:#A855F7">
-        <strong style="color:#A855F7">🤖 DIRECTOR — ACPS_V5. (DEMO)</strong><br><br>
-        MISSION STATUS: 🟡 ADVISORY<br><br>
-        SITUATION SUMMARY:<br>
-        Node ICU Bay 01 is showing elevated multi-channel sensor activity consistent
-        with an HVAC fault or unauthorised equipment operation. Adjacent surgical suite
-        elevates this to advisory status.<br><br>
-        RECOMMENDED NEXT STEP: Dispatch facilities technician to ICU Bay 01 within 4 hours.<br><br>
-        ACPS_V5. out.
-        </div>
-        """, unsafe_allow_html=True)
+        st.info(
+            "Static preview only. No facility measurements, diagnosis, or maintenance "
+            "recommendations are represented."
+        )
 
     elif st.session_state.acps_v5_result is not None:
         res = st.session_state.acps_v5_result
 
         # Thoughts replay
-        st.markdown("### 📡 Mission Log")
+        st.markdown("### Execution log")
         with st.expander("View Agent Thought Stream", expanded=False):
             log_text = "\n".join(st.session_state.acps_v5_thoughts)
-            st.markdown(
-                f'<div class="thought-box">{log_text}</div>',
-                unsafe_allow_html=True,
-            )
+            st.text(log_text)
 
         st.markdown("---")
-        st.markdown("### 📋 Agent Mission Reports")
+        st.markdown("### Agent reports")
 
-        tab1, tab2, tab3, tab4 = st.tabs(
-            ["⚡ Sentinel", "🗺️ Curator", "⚙️ Optimizer", "🤖 Director (Final)"]
+        tab1, tab2, tab3, tab4 =         st.tabs(
+            ["Sensor review", "Spatial context", "Maintenance review", "Engineering summary"]
         )
 
         with tab1:
             if res.sentinel_output:
-                agent_card("⚡ SENTINEL — THREAT ASSESSMENT", res.sentinel_output, NEON_BLUE)
+                agent_card("Sensor review", res.sentinel_output, NEON_BLUE)
             else:
-                st.info("Sentinel report not captured separately. See Director summary.")
+                st.info("Sensor review was not captured separately. See the engineering summary.")
 
         with tab2:
             if res.curator_output:
-                agent_card("📜 CURATOR — SPATIAL CONTEXT", res.curator_output, NEON_GREEN)
+                agent_card("Spatial context", res.curator_output, NEON_GREEN)
             else:
-                st.info("Curator report not captured separately. See Director summary.")
+                st.info("Spatial context was not captured separately. See the engineering summary.")
 
             # Show the spatial map too
             st.markdown("**Visual Map:**")
@@ -1010,25 +890,15 @@ py -3.12 -m streamlit run dashboard_v2.py
 
         with tab3:
             if res.optimizer_output:
-                agent_card("⚙️ OPTIMIZER — ACTION PLAN", res.optimizer_output, NEON_GOLD)
+                agent_card("Maintenance review", res.optimizer_output, NEON_GOLD)
             else:
-                st.info("Optimizer report not captured. See Director summary.")
+                st.info("Maintenance review not captured. See the engineering summary.")
 
         with tab4:
-            # Director is the star
+            # Display the generated engineering summary.
             director_text = res.director_output or res.raw_output
-            # Detect mission status
-            if "CRITICAL" in director_text.upper():
-                badge = f'<span class="status-critical">🔴 CRITICAL</span>'
-            elif "ADVISORY" in director_text.upper():
-                badge = f'<span class="status-advisory">🟡 ADVISORY</span>'
-            else:
-                badge = f'<span class="status-nominal">🟢 NOMINAL</span>'
-
-            st.markdown(f"**Mission Status:** {badge}", unsafe_allow_html=True)
-            st.markdown("")
-            agent_card("🤖 ACPS_V5. — EXECUTIVE BRIEFING",
-                       director_text, "#A855F7")
+            st.info("Generated text is not a safety or operating-status determination.")
+            agent_card("Engineering summary", director_text)
 
         # EKG snapshot
         st.markdown("---")
@@ -1042,8 +912,8 @@ py -3.12 -m streamlit run dashboard_v2.py
         <div style="text-align:center; padding:60px 20px; color:#484F58;
                     font-family:'Share Tech Mono', monospace; font-size:0.9rem">
           <div style="font-size:3rem; margin-bottom:16px">🤖</div>
-          <div style="color:#8B949E">ACPS_V5. is standing by.</div>
-          <div style="margin-top:8px">Select a target node and press RUN SIMULATION to begin.</div>
+          <div style="color:#8B949E">Kavram is ready.</div>
+          <div style="margin-top:8px">Select a node and run the analysis.</div>
           <div style="margin-top:4px; font-size:0.75rem">
             Requires: Ollama running locally with qwen2.5:3b
           </div>
@@ -1059,5 +929,5 @@ py -3.12 -m streamlit run dashboard_v2.py
             st.markdown(f"**EKG — {get_space_name(demo_node)}**")
             st.plotly_chart(get_ekg(demo_node), use_container_width=True)
         with demo_col2:
-            st.markdown("**Spatial Map — Top Risk Node**")
+            st.markdown("**Spatial map — highest anomaly score**")
             st.plotly_chart(get_mr(demo_node), use_container_width=True)
