@@ -17,8 +17,13 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import networkx as nx
-from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
+
+try:
+    from crewai.tools import BaseTool
+except ImportError:
+    class BaseTool:
+        """Optional fallback that keeps legacy modules importable without CrewAI."""
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
 ROOT = Path(__file__).parent

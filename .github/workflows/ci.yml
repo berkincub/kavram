@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install lightweight test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install fastapi httpx pytest ruff python-dotenv sse-starlette
+
+      - name: Compile Python sources
+        run: python -m compileall -q src tests
+
+      - name: Lint critical Python errors
+        run: ruff check --select E9,F63,F7,F82 src tests
+
+      - name: Run tests
+        env:
+          PYTHONPATH: src
+        run: python -m pytest -q

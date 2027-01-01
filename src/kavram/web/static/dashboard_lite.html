@@ -119,6 +119,16 @@
     </div>
 
     <script>
+        function getOperatorHeaders(extraHeaders = {}) {
+            let token = sessionStorage.getItem('pulseOperatorToken');
+            if (!token) {
+                token = window.prompt('Operator bearer token');
+                if (token) sessionStorage.setItem('pulseOperatorToken', token);
+            }
+            if (!token) throw new Error('Operator bearer token is required');
+            return Object.assign({ 'Authorization': `Bearer ${token}` }, extraHeaders);
+        }
+
         const sensorNames = ["Sıcaklık", "CO2", "Basınç", "Nem", "Titreşim", "Enerji", "Doluluk", "Hava Kalitesi"];
         const sabotages = ["Termal Kaçak", "Asfiksi", "Boru Patlatma", "Zehirli Gaz", "Acil Sistem Çökmesi", "Tuzak Kilitleme", "Termal Şok", "Birleşik Basınç Patlaması", "Feedback Döngüsü", "Gizli Sıçrama", "Doomsday"];
         const policies = ["Temkinli", "Dengeli", "Agresif", "Manuel", "Omega"];
@@ -188,7 +198,7 @@
             try {
                 await fetch('/api/manual_inject', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: getOperatorHeaders({'Content-Type': 'application/json'}),
                     body: JSON.stringify({
                         node_id: selectedSpace,
                         threat: selectedSabotage,

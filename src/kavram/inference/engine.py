@@ -36,6 +36,7 @@ import multiprocessing
 import sys
 import time
 import threading
+import os
 from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
@@ -49,11 +50,6 @@ if str(ROOT) not in sys.path:
 da_path = str(ROOT / "defender_agent")
 if da_path not in sys.path:
     sys.path.insert(0, da_path)
-
-from kavram.core.tts_utils import _speak_tts
-
-_speech_lock = threading.Lock()
-_last_speech_time = 0.0
 
 from kavram.core.config import mas_cfg, SESSION_OUTPUTS_DIR
 from kavram.core.protocol import AlertPacket, Severity
@@ -171,12 +167,10 @@ def _load_model():
         model.eval()
         model.to(device)
         print(f"[INFERENCE_ENGINE] Loaded checkpoint: {ckpt} on {device}")
-        _speak_tts("A C P S active. G C N model loaded successfully.")
         return model, device
 
     except Exception as e:
         print(f"[INFERENCE_ENGINE] Model load failed ({e}) — using heuristic scorer")
-        _speak_tts("Warning. Model loading failed. Falling back to heuristic scorer.")
         return None, None
 
 
@@ -579,6 +573,13 @@ def run_inference_engine(
             print(f"[INFERENCE_ENGINE] on_message error: {e}")
 
     client = mqtt.Client(client_id="BlueTeam_INFERENCE_ENGINE")
+    if mas_cfg.app.mqtt_username:
+        client.username_pw_set(
+            mas_cfg.app.mqtt_username,
+            mas_cfg.app.mqtt_password,
+        )
+    if mas_cfg.app.mqtt_tls_enabled:
+        client.tls_set()
     client.on_message = on_message
     
     def _on_connect(c, ud, f, rc):
@@ -848,12 +849,6 @@ def run_inference_engine(
                             f"{packet.threat_vector.value} | Eylem={packet.mitigation_action}"
                         )
 
-                        # ── 3. VOICE NOTIFICATION (Async TTS) ──────────────────────────────────
-                        global _last_speech_time
-                        with _speech_lock:
-                            if time.time() - _last_speech_time > 15.0:
-                                _speak_tts(f"Warning. Anomaly detected in space {node_id}.")
-                                _last_speech_time = time.time()
 
             time.sleep(0.01 if is_benchmark else 0.1)  # 10ms in benchmark mode, 100ms in live simulation
 

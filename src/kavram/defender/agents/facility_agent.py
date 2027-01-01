@@ -20,7 +20,7 @@ Flow:
 """
 from __future__ import annotations
 
-from typing import Annotated, TypedDict
+from typing import Annotated, TYPE_CHECKING, TypedDict
 import operator
 
 import torch
@@ -33,6 +33,9 @@ from loguru import logger
 
 from config import AgentConfig
 from kavram.defender.agents.agi_strategy_core import make_agi_pivot_decision, get_agi_core_health
+
+if TYPE_CHECKING:
+    from langgraph.graph import CompiledGraph
 
 
 # ── Agent State ────────────────────────────────────────────────────────────────
@@ -70,7 +73,6 @@ def create_work_order(node_id: str, diagnosis: str, priority: str = "medium") ->
         "status":      "open",
     }
     logger.info(f"[TOOL] Work order created: {order['id']} → {node_id} ({priority})")
-    # TODO: POST to cfg.agent.cmms_api_url
     return order
 
 
@@ -84,7 +86,6 @@ def send_alert(node_id: str, message: str, channel: str = "email") -> str:
         channel: email | sms | slack
     """
     logger.warning(f"[TOOL] ALERT [{channel.upper()}] → {node_id}: {message}")
-    # TODO: POST to cfg.agent.alert_webhook
     return f"Alert sent via {channel} for {node_id}"
 
 

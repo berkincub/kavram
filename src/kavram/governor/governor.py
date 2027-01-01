@@ -36,7 +36,7 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).parent.parent
 if str(ROOT) not in sys.path:

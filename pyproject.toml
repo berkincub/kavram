@@ -9,7 +9,6 @@ description = "Multi-agent cyber-physical systems framework for facility monitor
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "crewai",
     "customtkinter",
     "fastapi>=0.100.0",
     "httpx>=0.24.0",

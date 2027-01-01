@@ -83,9 +83,6 @@ class AgentConfig:
     anomaly_threshold: float = 0.60           # score above → trigger alert (raised from 0.40)
     max_agent_iterations: int = 10
 
-    # Tool endpoints (fill from env or service registry)
-    cmms_api_url: str = os.getenv("CMMS_API_URL", "http://localhost:8080/cmms")
-    alert_webhook: str = os.getenv("ALERT_WEBHOOK", "http://localhost:8080/alert")
 
 
 # ── Master config ──────────────────────────────────────────────────────────────
