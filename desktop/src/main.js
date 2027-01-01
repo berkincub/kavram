@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { invoke } from "@tauri-apps/api/core";
 import { getProject, saveProject } from "./project-store.js";
 import { analyzeRows, parseCsv } from "./replay.js";
+import { MAX_CSV_BYTES, MAX_IFC_BYTES, MAX_TTL_BYTES } from "./upload-limits.js";
 import brandLogo from "./brand.svg";
 import "./style.css";
 
@@ -33,7 +34,7 @@ const translations = {
     running: "Processing the dataset",
     projectLabel: "LOCAL BUILDING ANALYSIS",
     localProject: "LOCAL PROJECT",
-    fileLimits: "IFC 50 MB · CSV 20 MB · TTL 10 MB",
+    fileLimits: "IFC 100 MB · CSV 200 MB · TTL 10 MB",
     chooseFile: "Choose file",
     browse: "Browse",
     modelView: "MODEL VIEW",
@@ -128,8 +129,8 @@ const translations = {
     loadErrorModel: "Select an IFC model and a telemetry CSV.",
     invalidModel: "The building model must be an .ifc file.",
     invalidDataset: "The telemetry dataset must be a .csv file.",
-    modelTooLarge: "The IFC model exceeds the 50 MB limit.",
-    datasetTooLarge: "The telemetry CSV exceeds the 20 MB limit.",
+    modelTooLarge: "The IFC model exceeds the 100 MB limit.",
+    datasetTooLarge: "The telemetry CSV exceeds the 200 MB limit.",
     semanticsTooLarge: "The Brick TTL file exceeds the 10 MB limit.",
     readingsTooLarge: "CSV is limited to 1,000,000 sensor readings. Select a smaller time range or fewer sensors.",
     fileError: "Could not read the selected files.",
@@ -162,7 +163,7 @@ const translations = {
     running: "Veri seti işleniyor",
     projectLabel: "YEREL BİNA ANALİZİ",
     localProject: "YEREL PROJE",
-    fileLimits: "IFC 50 MB · CSV 20 MB · TTL 10 MB",
+    fileLimits: "IFC 100 MB · CSV 200 MB · TTL 10 MB",
     chooseFile: "Dosya seçin",
     browse: "Göz at",
     modelView: "MODEL GÖRÜNÜMÜ",
@@ -257,8 +258,8 @@ const translations = {
     loadErrorModel: "Bir IFC modeli ve telemetri CSV dosyası seçin.",
     invalidModel: "Bina modeli .ifc biçiminde olmalıdır.",
     invalidDataset: "Telemetri veri seti .csv biçiminde olmalıdır.",
-    modelTooLarge: "IFC modeli 50 MB sınırını aşıyor.",
-    datasetTooLarge: "Telemetri CSV dosyası 20 MB sınırını aşıyor.",
+    modelTooLarge: "IFC modeli 100 MB sınırını aşıyor.",
+    datasetTooLarge: "Telemetri CSV dosyası 200 MB sınırını aşıyor.",
     semanticsTooLarge: "Brick TTL dosyası 10 MB sınırını aşıyor.",
     readingsTooLarge: "CSV en fazla 1.000.000 sensör okuması içerebilir. Daha kısa zaman aralığı veya daha az sensör seçin.",
     fileError: "Seçilen dosyalar okunamadı.",
@@ -291,7 +292,7 @@ const translations = {
     running: "Datensatz wird verarbeitet",
     projectLabel: "LOKALE GEBÄUDEANALYSE",
     localProject: "LOKALES PROJEKT",
-    fileLimits: "IFC 50 MB · CSV 20 MB · TTL 10 MB",
+    fileLimits: "IFC 100 MB · CSV 200 MB · TTL 10 MB",
     chooseFile: "Datei auswählen",
     browse: "Durchsuchen",
     modelView: "MODELLANSICHT",
@@ -386,8 +387,8 @@ const translations = {
     loadErrorModel: "IFC-Modell und Telemetrie-CSV auswählen.",
     invalidModel: "Das Gebäudemodell muss eine .ifc-Datei sein.",
     invalidDataset: "Der Telemetrie-Datensatz muss eine .csv-Datei sein.",
-    modelTooLarge: "Das IFC-Modell überschreitet die Grenze von 50 MB.",
-    datasetTooLarge: "Die Telemetrie-CSV überschreitet die Grenze von 20 MB.",
+    modelTooLarge: "Das IFC-Modell überschreitet die Grenze von 100 MB.",
+    datasetTooLarge: "Die Telemetrie-CSV überschreitet die Grenze von 200 MB.",
     semanticsTooLarge: "Die Brick-TTL-Datei überschreitet die Grenze von 10 MB.",
     readingsTooLarge: "CSV ist auf 1.000.000 Sensormesswerte begrenzt. Kleineren Zeitraum oder weniger Sensoren auswählen.",
     fileError: "Die ausgewählten Dateien konnten nicht gelesen werden.",
@@ -502,9 +503,9 @@ async function loadLocalProject() {
     if (!ifc || !csv) throw new Error(t("loadErrorModel"));
     if (!ifc.name.toLowerCase().endsWith(".ifc")) throw new Error(t("invalidModel"));
     if (!csv.name.toLowerCase().endsWith(".csv")) throw new Error(t("invalidDataset"));
-    if (ifc.size > 50 * 1024 * 1024) throw new Error(t("modelTooLarge"));
-    if (csv.size > 20 * 1024 * 1024) throw new Error(t("datasetTooLarge"));
-    if (ttl?.size > 10 * 1024 * 1024) throw new Error(t("semanticsTooLarge"));
+    if (ifc.size > MAX_IFC_BYTES) throw new Error(t("modelTooLarge"));
+    if (csv.size > MAX_CSV_BYTES) throw new Error(t("datasetTooLarge"));
+    if (ttl?.size > MAX_TTL_BYTES) throw new Error(t("semanticsTooLarge"));
     const [ifcBuffer, csvText] = await Promise.all([ifc.arrayBuffer(), csv.text()]);
     const dataset = parseCsv(csvText);
     if (dataset.rows.length * dataset.sensorColumns.length > 1000000) {
