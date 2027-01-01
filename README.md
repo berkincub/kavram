@@ -1,266 +1,163 @@
 # Kavram
 
-**A simulation-first framework for facility monitoring, anomaly analysis, and
-cyber-physical safety research.**
+![Kavram](desktop/src/brand.svg)
+
+**Bring a building model and its fault data into one local simulation.**
 
 [Türkçe](#türkçe) · [English](#english)
 
-Kavram combines sensor simulation and replay, anomaly detection, building
-topology analysis, and an optional web dashboard. It is a research prototype:
-it is **not** a certified building-management system and is not ready to
-control live facilities.
+Kavram is a Windows-first desktop prototype for replaying building fault
+scenarios against IFC models. It is a research tool, not a certified building
+management system, and it does not connect to or control physical equipment.
 
 ## Türkçe
 
-### Kavram nedir?
+### İlk 10 dakika
 
-Kavram; tesis sensör verilerini simüle etmek veya yeniden oynatmak, anomali
-analizi yapmak, IFC modellerinden mekânsal topoloji çıkarmak ve sonuçları
-raporlamak için geliştirilmiş çok bileşenli bir araştırma prototipidir.
+Windows kullanıcısı [Releases](https://github.com/berkincub/kavram/releases/latest)
+bölümünden Kavram Windows `.exe` kurulum dosyasını indirir. Kurulum bitince
+masaüstündeki **Kavram** uygulamasını açar; Python ortamı veya kaynak kod
+gerekmez.
 
-> **Güvenlik notu:** Kavram saha kullanımına hazır veya sertifikalı bir BMS
-> değildir. Varsayılan olarak `SAFE_MODE=true` ile gözlem modunda çalışır.
-> Gerçek bina kontrol sistemlerine bağlamayın.
+1. **Arena seçin:** Hazır sentetik demo binasını açın veya kendi IFC modelinizi
+   (`.ifc`) ve zaman serisi veri setinizi (`.csv`) yükleyin. Brick semantik
+   dosyası (`.ttl`) isteğe bağlıdır. Demo için dosya gerekmez.
+2. **Eşleştirin:** IFC modeli 3B görünümde açılır. `Suggest matches` otomatik
+   eşleştirme önerir; eşleşmeleri listeden elle değiştirebilirsiniz.
+3. **Oynatın:** `Start finite simulation` veri setini baştan sona işler. Akış
+   son satırda durur; döngüye girmez. Hız seçilebilir ve fiziksel aktüasyon
+   yapılmaz.
+4. **Sonuçları görün:** Sonuç ekranı anomali sinyali bulunan satırları, oranı,
+   izlenen sensör sayısını ve zaman aralığını verir. Etiketli doğruluk verisi
+   yoksa yanlış alarm oranı; doğrulanmış karşı-olgusal model yoksa enerji
+   tasarrufu tahmin edilmez.
 
-### Öne çıkanlar
+Dosyalar ve son projeler bu bilgisayarda kalır; uygulama buluta yükleme yapmaz.
+IFC dosyaları en fazla 50 MB, CSV dosyaları 20 MB, TTL dosyaları 10 MB olabilir.
+CSV başlıklarında `timestamp`, `time`, `date` veya `datetime` sütunu ve en az
+bir sayısal sensör sütunu bulunmalıdır. İşleme sınırı 1.000.000 sensör
+okumasıdır.
 
-- Sensör simülasyonu ve CSV telemetri yeniden oynatımı
-- BiRNN/GCN tabanlı anomali analizi ve doğrulama araçları
-- IFC tabanlı mekânsal topoloji hazırlama araçları
-- İsteğe bağlı FastAPI/PULSE web paneli ve yerel Ollama raporlaması
-- Python 3.10 ve 3.11 için GitHub Actions test ve lint akışı
+### Yerel anlatıcı (isteğe bağlı)
 
-### Hızlı başlangıç
-
-Python 3.10 veya üzeri gerekir. Tam kurulum PyTorch ve PyTorch Geometric
-bağımlılıklarını içerdiğinden indirme boyutu ve kurulum süresi yüksek olabilir.
+Sonuç ekranındaki anlatıcı düğmesi yalnızca yerel Ollama kurulumuna istek
+gönderir. Ollama ve Qwen modelini ayrıca kurup indirmeniz gerekir:
 
 ```bash
-git clone https://github.com/berkincub/kavram.git
-cd kavram
+ollama pull qwen2.5:7b
+```
+
+Model indirimi Kavram kurulumuna dahil değildir. Anlatıcı kullanılamazsa temel
+simülasyon ve sonuçlar çalışmaya devam eder.
+
+### Geliştirici kurulumu
+
+Masaüstü uygulamasını yerel geliştirme modunda çalıştırmak için Node.js 20+,
+Rust ve Windows'ta WebView2 gerekir:
+
+```bash
+cd desktop
+npm ci
+npm run tauri dev
+```
+
+Ön yüz testleri ve üretim derlemesi:
+
+```bash
+npm test
+npm run build
+```
+
+Python araştırma modülleri Python 3.10+ ile ayrıca kullanılabilir. Tam Python
+bağımlılık kurulumu PyTorch içerdiğinden büyüktür:
+
+```bash
 python -m venv .venv
-```
-
-Ortamı etkinleştirin:
-
-```bash
-# Linux/macOS
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-Ardından Kavram'ı kurup yerel ayar dosyasını oluşturun:
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -e .
-cp .env.example .env
-```
-
-Windows'ta `.env.example` dosyasını `.env` adıyla kopyalayın. Web panelindeki
-yazma işlemlerini kullanacaksanız `.env` içindeki `API_BEARER_TOKEN` değerine
-güçlü ve gizli bir token girin. `.env` dosyasını veya token'ı Git'e eklemeyin.
-`SAFE_MODE=true` ayarını koruyun.
-
-Token üretmek için Python'da şu komutu çalıştırabilirsiniz:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-### Çalıştırma
-
-Tüm sistemi ve web panelini başlatmak için:
-
-```bash
-python scripts/run_mas.py --web
-```
-
-Bu başlatıcı web servisini tüm ağ arayüzlerinde (`0.0.0.0:8000`) açar; güvenilir
-olmayan ağlardan erişime açmayın. Yalnızca yerel kullanım için alttaki
-`127.0.0.1` adresini kullanan tek-servis komutunu tercih edin.
-
-Simülatörü de başlatmak için:
-
-```bash
-python scripts/run_mas.py --web --run-mocker
-```
-
-Web servisini tek başına başlatmak için:
-
-```bash
-uvicorn kavram.web.server:app --host 127.0.0.1 --port 8000
-```
-
-Diğer başlatıcı seçeneklerini görmek için `python scripts/run_mas.py --help`
-komutunu kullanın. IFC araçları `python scripts/build_adjacency.py` ve
-`python scripts/visualize_topology.py` komutlarıyla ayrıca çalıştırılabilir.
-
-### Yapılandırma ve testler
-
-- `.env.example`: güvenli varsayılanlar ve isteğe bağlı entegrasyon ayarları
-- `FRONTEND_HOST`: web API'sine erişebilecek virgülle ayrılmış origin listesi
-- `API_BEARER_TOKEN`: korumalı web işlemleri için operatör token'ı
-- `SAFE_MODE`: fiziksel eylemleri varsayılan olarak engeller
-- `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TLS_ENABLED`: MQTT bağlantı ayarları
-
-Geliştirme test bağımlılıkları:
-
-```bash
+# Linux/macOS: source .venv/bin/activate
+# Windows:     .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-CI ayrıca kaynakları derler ve kritik Ruff kontrollerini çalıştırır. IFC
-bağımlılığı gerektiğinde `python -m pip install -e ".[bim]"` ile yüklenebilir.
-Notion ve Power BI entegrasyonları isteğe bağlıdır.
+### Güvenlik ve kapsam
 
-### Proje yapısı
-
-```text
-src/kavram/
-├── core/          Ortak yapılandırma ve mesaj tipleri
-├── defender/      Sensör verisi, modeller ve tesis ajanları
-├── governor/      Anlamsal analiz ve raporlama
-├── inference/     Anomali çıkarımı ve mitigasyon sınırları
-├── integrations/  BIM ve diğer entegrasyonlar
-├── simulator/     Senaryo simülasyonu ve telemetri oynatımı
-└── web/           FastAPI servisi ve statik panel
-
-scripts/           Başlatma ve topoloji araçları
-tests/             Hafif test ve duman testleri
-data/              Girdi veri kümeleri
-configs/           Kullanıcı yapılandırmaları
-```
-
-Üretilen veri kümeleri ve çalışma çıktıları yerel kalır; gerçek tesis verisi
-ve saha sensörleri bu depoda bulunmayabilir.
+Kavram bir BMS değildir; gerçek tesis kontrolüne bağlamayın. Yerel demo
+sentetik zaman serisi kullanır. Kullanıcı verilerindeki anomali sinyalleri
+istatistiksel aykırı değer taramasıdır, arıza teşhisi veya müdahale değildir.
+Qwen anlatımı yerel ve isteğe bağlıdır. Eski Python araştırma modülleri masaüstü
+simülatöründen ayrıdır.
 
 ## English
 
-### What is Kavram?
+### Your first 10 minutes
 
-Kavram is a multi-component research prototype for simulating or replaying
-facility sensor data, analyzing anomalies, extracting spatial topology from
-IFC models, and reporting results.
+On Windows, download the Kavram Windows `.exe` installer from
+[Releases](https://github.com/berkincub/kavram/releases/latest). Install and
+open the **Kavram** desktop app. No Python environment or source checkout is
+needed.
 
-> **Safety notice:** Kavram is not a field-ready or certified building
-> management system. It starts in observe-only mode with `SAFE_MODE=true`.
-> Do not connect it to live building control systems.
+1. **Choose an arena:** Open the synthetic demo building, or load your own IFC
+   model (`.ifc`) and time-series dataset (`.csv`). A Brick semantics file
+   (`.ttl`) is optional. The demo needs no files.
+2. **Map equipment:** The IFC model opens in the interactive 3D view. `Suggest
+   matches` proposes sensor-to-equipment mappings; edit them manually if needed.
+3. **Run the replay:** `Start finite simulation` processes the dataset from
+   first row to last. It stops at the end, never loops, and does not actuate
+   physical equipment.
+4. **Review results:** The scorecard reports rows with anomaly signals, their
+   rate, monitored sensor count, and the observed time span. False-alarm rate
+   requires labeled ground truth; energy savings requires a validated
+   counterfactual, so neither is guessed.
 
-### Highlights
+Files and recent projects stay on this computer; the app does not upload them.
+IFC files are limited to 50 MB, CSV to 20 MB, and TTL to 10 MB. A CSV needs a
+`timestamp`, `time`, `date`, or `datetime` column and at least one numeric
+sensor column. The replay is limited to 1,000,000 sensor readings.
 
-- Sensor simulation and CSV telemetry replay
-- BiRNN/GCN-based anomaly analysis and validation tools
-- IFC-based spatial topology preparation
-- Optional FastAPI/PULSE dashboard and local Ollama reporting
-- GitHub Actions tests and lint checks for Python 3.10 and 3.11
+### Optional local narrator
 
-### Quick start
-
-Python 3.10 or newer is required. The full installation includes PyTorch and
-PyTorch Geometric, so dependency downloads and installation can take time.
+The results-screen narrator sends requests only to a local Ollama installation.
+Install Ollama and download Qwen separately if you choose to use it:
 
 ```bash
-git clone https://github.com/berkincub/kavram.git
-cd kavram
+ollama pull qwen2.5:7b
+```
+
+The model download is not bundled with Kavram. The simulator and scorecard work
+without the narrator.
+
+### Developer setup
+
+Local desktop development requires Node.js 20+, Rust, and WebView2 on Windows:
+
+```bash
+cd desktop
+npm ci
+npm run tauri dev
+```
+
+Run frontend tests and the production asset build:
+
+```bash
+npm test
+npm run build
+```
+
+The separate Python research modules support Python 3.10+. The full Python
+dependency set includes PyTorch and can be large:
+
+```bash
 python -m venv .venv
-```
-
-Activate the environment:
-
-```bash
-# Linux/macOS
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-Install Kavram and create your local environment file:
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -e .
-cp .env.example .env
-```
-
-On Windows, copy `.env.example` to `.env` manually. To use write operations in
-the web dashboard, set a strong, private token as `API_BEARER_TOKEN` in `.env`.
-Never commit the `.env` file or its token. Keep `SAFE_MODE=true`.
-
-Generate a token with:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-### Run
-
-Start the system and web dashboard:
-
-```bash
-python scripts/run_mas.py --web
-```
-
-This launcher binds the web service to all network interfaces
-(`0.0.0.0:8000`); do not expose it to untrusted networks. For local-only access,
-use the standalone command below, which binds to `127.0.0.1`.
-
-Start the simulator as well:
-
-```bash
-python scripts/run_mas.py --web --run-mocker
-```
-
-To run only the web service:
-
-```bash
-uvicorn kavram.web.server:app --host 127.0.0.1 --port 8000
-```
-
-Run `python scripts/run_mas.py --help` to see other launcher options. IFC
-utilities can be run separately with `python scripts/build_adjacency.py` and
-`python scripts/visualize_topology.py`.
-
-### Configuration and tests
-
-- `.env.example`: safe defaults and optional integration settings
-- `FRONTEND_HOST`: comma-separated origins allowed to access the web API
-- `API_BEARER_TOKEN`: operator token for protected web actions
-- `SAFE_MODE`: blocks physical actions by default
-- `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TLS_ENABLED`: MQTT connection settings
-
-Install the development test dependency and run the tests:
-
-```bash
+# Linux/macOS: source .venv/bin/activate
+# Windows:     .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-CI also compiles the sources and runs critical Ruff checks. Install the optional
-IFC dependency with `python -m pip install -e ".[bim]"` when needed. Notion and
-Power BI integrations are optional.
+### Safety and scope
 
-### Project layout
-
-```text
-src/kavram/
-├── core/          Shared configuration and message types
-├── defender/      Sensor data, models, and facility agents
-├── governor/      Semantic analysis and reporting
-├── inference/     Anomaly inference and mitigation boundaries
-├── integrations/  BIM and other integrations
-├── simulator/     Scenario simulation and telemetry replay
-└── web/           FastAPI service and static dashboard
-
-scripts/           Launcher and topology utilities
-tests/             Lightweight unit and smoke tests
-data/              Input datasets
-configs/           User-managed configuration
-```
-
-Generated datasets and runtime outputs stay local; real facility data and
-field sensors may not be included in this repository.
+Kavram is not a building management system; do not connect it to live facility
+controls. The built-in demo uses synthetic time-series data. User-data anomaly
+signals are statistical outlier screening, not fault diagnosis or intervention.
+Qwen narration is local and optional. The legacy Python research modules are
+separate from the desktop simulator.
