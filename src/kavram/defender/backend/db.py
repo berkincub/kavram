@@ -61,6 +61,7 @@ def transaction():
 def initialize_schema() -> None:
     """Create all tables if they don't exist."""
     conn = get_connection()
+    schema_version = conn.execute("PRAGMA user_version").fetchone()[0]
     from kavram.core.config import mas_cfg, mqtt_actuation_allowed
     default_safe_mode = 1 if mas_cfg.app.safe_mode else 0
     if default_safe_mode == 0 and not mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker):
@@ -167,10 +168,22 @@ def initialize_schema() -> None:
         );
 
     """)
-    conn.execute(
-        "INSERT OR IGNORE INTO system_flags (flag_name, flag_value) VALUES ('safe_mode', ?)",
-        (default_safe_mode,),
-    )
+    if schema_version < 1:
+        conn.execute(
+            """
+            INSERT INTO system_flags (flag_name, flag_value)
+            VALUES ('safe_mode', ?)
+            ON CONFLICT(flag_name) DO UPDATE SET
+                flag_value=excluded.flag_value, updated_at=CURRENT_TIMESTAMP
+            """,
+            (default_safe_mode,),
+        )
+        conn.execute("PRAGMA user_version = 1")
+    else:
+        conn.execute(
+            "INSERT OR IGNORE INTO system_flags (flag_name, flag_value) VALUES ('safe_mode', ?)",
+            (default_safe_mode,),
+        )
     conn.commit()
 
 

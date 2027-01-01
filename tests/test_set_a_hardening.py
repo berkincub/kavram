@@ -177,6 +177,35 @@ def test_db_baseline_and_flush_old_logs(temp_db):
     assert row[0] == 0
 
 
+def test_db_migrates_legacy_safe_mode_default_but_preserves_new_setting(monkeypatch, tmp_path):
+    from kavram.defender.backend import db
+
+    db_path = tmp_path / "legacy.db"
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "CREATE TABLE system_flags (flag_name TEXT PRIMARY KEY, flag_value INTEGER, "
+        "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+    )
+    conn.execute(
+        "INSERT INTO system_flags (flag_name, flag_value) VALUES ('safe_mode', 0)"
+    )
+    conn.commit()
+    conn.close()
+    _reset_db(db, db_path)
+    monkeypatch.setattr(mas_cfg.app, "safe_mode", True)
+    monkeypatch.setattr(mas_cfg.mocker, "mqtt_broker", "127.0.0.1")
+
+    db.initialize_schema()
+    assert db.resolve_safe_mode() is True
+
+    db.set_system_flag("safe_mode", 0)
+    db.initialize_schema()
+    assert db.resolve_safe_mode() is False
+
+    db.get_connection().close()
+    db._local.conn = None
+
+
 def test_mqtt_boundary_blocks_remote_without_auth(monkeypatch):
     from kavram.core.config import mqtt_actuation_allowed
 
