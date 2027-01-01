@@ -4,7 +4,7 @@ set PYTHONIOENCODING=utf-8
 cd /d "%~dp0.."
 title Kavram MAS Launcher
 echo ============================================================
-echo   Kavram Facility OS - MAS Launcher
+echo   Kavram Python Services
 echo ============================================================
 
 echo [1/2] Checking Ollama...

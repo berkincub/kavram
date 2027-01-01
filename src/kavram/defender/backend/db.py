@@ -15,6 +15,7 @@ import sqlite3
 import threading
 import hashlib
 import logging
+import os
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 # ── DB Path (relative to project root) ────────────────────────────────────────
 BASE_DIR = Path(__file__).parent.parent
-DB_PATH  = BASE_DIR / "outputs" / "facility.db"
+DB_PATH  = Path(os.getenv("KAVRAM_DB_PATH", BASE_DIR / "outputs" / "facility.db"))
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 # Thread-local connection cache

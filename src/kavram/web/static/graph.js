@@ -1,5 +1,5 @@
 /**
- * graph.js - PULSE Spatial Digital Twin
+ * graph.js - Kavram legacy facility graph
  * D3 Force Simulation with floor-based Y-axis grouping.
  * requestAnimationFrame render loop for 60fps canvas performance.
  */

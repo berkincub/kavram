@@ -236,8 +236,7 @@ class SensorSimulator:
                 data[flatline_start:, ch] += tiny_noise
 
         elif anomaly_type == "MAXIMUM_PRESSURE":
-            # ── Agresif FDIA (Maximum Pressure) ───────────────────────────
-            # Overwrite values for the segment to trigger critical thresholds
+            # Apply bounded sensor perturbations for the high-anomaly test case.
             for t in range(T):
                 data[t, 0] = self._rng.uniform(35.0, 45.0)   # temperature: 35.0-45.0
                 data[t, 2] = self._rng.uniform(1500.0, 2500.0) # CO2: 1500-2500

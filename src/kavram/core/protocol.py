@@ -1,20 +1,4 @@
-"""
-═══════════════════════════════════════════════════════════════
-ACPS_V5 FACILITY OS — İSTATİSTİK DENETİMİ DÜZELTMELERİ
-Revizyon: 3.0 | Tarih: 2026-05-24
-═══════════════════════════════════════════════════════════════
-
-Bu dosyada düzeltilen sorunlar:
-  [FAIL-7] PowerBI Schema — İstatistiksel denetim alanları eklendi.
-
-Dikkat edilmesi gereken:
-  - physics_locked=True olan severity'ler asla değiştirilmez
-  - KG entity'leri entity_type="space"/"device" ise silinemez
-  - Secondary classifier her startup'ta powerbi_feed.csv ile yeniden eğitilir
-
-İlgili test: test_statistical_audit.py::test_full_pipeline_stats_monitor
-═══════════════════════════════════════════════════════════════
-"""
+"""Shared data structures and constants for interprocess communication."""
 
 from __future__ import annotations
 
@@ -178,7 +162,7 @@ class STPAScenarioSignal:
 
 @dataclass
 class UserCommand:
-    """Commands issued from the APP cockpit to other processes."""
+    """Commands issued by the application to other processes."""
     command:   str   # "START", "STOP", "RECALIBRATE", "SET_THRESHOLD"
     target:    str   # "INFERENCE_ENGINE", "SEMANTIC_GOVERNOR", "ALL"
     payload:   Dict[str, Any] = field(default_factory=dict)

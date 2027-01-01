@@ -1,5 +1,5 @@
 /**
- * app.js - PULSE Command Center Main Application Logic
+ * app.js - Kavram legacy dashboard behavior
  */
 
 // --- Global Audio Context ---
@@ -7,11 +7,11 @@ let audioCtx = null;
 let isMuted   = false;
 
 function getOperatorHeaders(extraHeaders = {}) {
-    let token = sessionStorage.getItem('pulseOperatorToken');
+    let token = sessionStorage.getItem('kavramOperatorToken');
     if (!token) {
         token = window.prompt('Operator bearer token');
         if (token) {
-            sessionStorage.setItem('pulseOperatorToken', token);
+            sessionStorage.setItem('kavramOperatorToken', token);
         }
     }
     if (!token) {
@@ -249,8 +249,8 @@ function connectSSE() {
     });
 
     document.getElementById('btn-max-pressure').addEventListener('click', async () => {
-        // Simple friction/confirmation prompt before hard override
-        const confirmed = confirm("WARNING: Executing MAXIMUM PRESSURE PROTOCOL will initiate a hard override and add a hash-chained local audit record. Proceed?");
+        // Confirm before updating ticket and alert state.
+        const confirmed = confirm("This will mark open tickets as overridden, suppress node alerts for five minutes, and clear active manual test injections. It does not control facility equipment. Continue?");
         if (confirmed) {
             try {
                 const res = await fetch('/api/max_pressure', {
@@ -260,7 +260,7 @@ function connectSSE() {
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
-                    addMessageToChat('pulse', `MAXIMUM PRESSURE PROTOCOL ACTIVATED. Incident Report generated. Hash chained.`);
+                    addMessageToChat('system', 'Ticket and alert states updated. Check service logs for audit and report status.');
                     document.getElementById('max-pressure-banner').classList.add('hidden');
                     document.getElementById('btn-max-pressure').classList.add('hidden');
                 }
@@ -273,7 +273,7 @@ function connectSSE() {
     src.addEventListener('critical_alert', (e) => {
         const t = JSON.parse(e.data);
         const name    = twinGraph.getNodeName(t.node_id || t.space_id);
-        const cleanRef = (t.ticket_ref || '').replace('JRV-', 'PULSE-').substring(0, 15);
+        const cleanRef = (t.ticket_ref || '').substring(0, 15);
         addMessageToChat('alert', `[ALERT] ${t.severity} anomaly in ${name} (Score: ${t.anomaly_score})`);
         playAlertSound();
         loadTickets();
@@ -298,7 +298,7 @@ async function loadTickets() {
                 // Prevent contradictory state — show a pending placeholder
                 const anomalyId   = Array.from(activeAnomalies)[0];
                 const name        = twinGraph.getNodeName(anomalyId);
-                const mockRef     = `PULSE-PENDING-${String(anomalyId).substring(0, 4)}`;
+                const mockRef     = `KAV-PENDING-${String(anomalyId).substring(0, 4)}`;
                 list.innerHTML = `
                     <div class="ticket-card high">
                         <div class="ticket-header">
@@ -307,9 +307,9 @@ async function loadTickets() {
                         </div>
                         <div class="ticket-title">PENDING: Anomaly detected in <b>${name}</b></div>
                         <div class="ticket-actions">
-                            <button class="btn-veto"    onclick="promptFriction('${mockRef}','veto', '${anomalyId}')">VETO (Ignore)</button>
-                            <button class="btn-approve" onclick="promptFriction('${mockRef}','approve', '${anomalyId}')">APPROVE</button>
-                            <button class="btn-hard-override" onclick="promptFriction('${mockRef}','override', '${anomalyId}')">HARD OVERRIDE</button>
+                            <button class="btn-veto"    onclick="promptFriction('${mockRef}','veto', '${anomalyId}')">Dismiss</button>
+                            <button class="btn-approve" onclick="promptFriction('${mockRef}','approve', '${anomalyId}')">Approve</button>
+                            <button class="btn-hard-override" onclick="promptFriction('${mockRef}','override', '${anomalyId}')">Override</button>
                         </div>
                     </div>`;
             } else {
@@ -320,7 +320,7 @@ async function loadTickets() {
 
         open.forEach(t => {
             const name     = twinGraph.getNodeName(t.node_id || t.space_id);
-            const cleanRef = (t.ticket_ref || '').replace('JRV-', 'PULSE-').substring(0, 15);
+            const cleanRef = (t.ticket_ref || '').substring(0, 15);
             const el = document.createElement('div');
             el.className = `ticket-card ${t.severity === 'CRITICAL' ? '' : 'high'}`;
             el.innerHTML = `
@@ -330,9 +330,9 @@ async function loadTickets() {
                 </div>
                 <div class="ticket-title">${t.severity} — <b>${name}</b></div>
                 <div class="ticket-actions">
-                    <button class="btn-veto"    onclick="promptFriction('${t.ticket_ref}','veto', '${t.node_id}')">VETO</button>
-                    <button class="btn-approve" onclick="promptFriction('${t.ticket_ref}','approve', '${t.node_id}')">APPROVE</button>
-                    <button class="btn-hard-override" onclick="promptFriction('${t.ticket_ref}','override', '${t.node_id}')">HARD OVERRIDE</button>
+                    <button class="btn-veto"    onclick="promptFriction('${t.ticket_ref}','veto', '${t.node_id}')">Dismiss</button>
+                    <button class="btn-approve" onclick="promptFriction('${t.ticket_ref}','approve', '${t.node_id}')">Approve</button>
+                    <button class="btn-hard-override" onclick="promptFriction('${t.ticket_ref}','override', '${t.node_id}')">Override</button>
                 </div>`;
             list.appendChild(el);
         });
@@ -375,10 +375,7 @@ window.resolveTicket = async function(ref, actionType, nodeId) {
             return;
         }
 
-        let msg = `[STPA] Operator performed ${actionType.toUpperCase()} on ${ref}. Auth: Valid.`;
-        if (actionType === 'override') {
-            msg = `[CRITICAL] HARD OVERRIDE on ${ref}. AI locked out. Written to Audit Trail.`;
-        }
+        const msg = `Ticket action "${actionType}" completed for ${ref}. Check service logs for audit status.`;
         
         addMessageToChat(actionType === 'approve' ? 'system' : 'alert', msg);
         loadTickets();
@@ -386,7 +383,7 @@ window.resolveTicket = async function(ref, actionType, nodeId) {
 };
 
 
-// --- PULSE AI Chat (Live Ollama) ---
+// Local Ollama chat.
 const chatWindow = document.getElementById('chat-window');
 const chatInput  = document.getElementById('chat-input');
 const btnSend    = document.getElementById('btn-send');
@@ -408,7 +405,7 @@ btnSend.addEventListener('click', async () => {
     chatInput.value = '';
 
     // "thinking" placeholder
-    const thinking = addMessageToChat('system', '[PULSE] ▌ Processing...');
+    const thinking = addMessageToChat('system', '[KAVRAM] Processing...');
 
     try {
         const res  = await fetch('/api/chat', {
@@ -417,10 +414,10 @@ btnSend.addEventListener('click', async () => {
             body: JSON.stringify({ prompt: text })
         });
         const data = await res.json();
-        thinking.textContent = `[PULSE] ${data.response}`;
+        thinking.textContent = `[KAVRAM] ${data.response}`;
         thinking.className   = 'message ai';
     } catch (e) {
-        thinking.textContent = '[PULSE ERROR] Could not reach Cognitive Core.';
+        thinking.textContent = '[KAVRAM ERROR] Local analysis service is unavailable.';
         thinking.className   = 'message alert';
     }
 });

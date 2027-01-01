@@ -2,7 +2,7 @@
 run_mas.py — Kavram Multi-Agent System Orchestrator
 ===================================================
 Coordinates inference, semantic governance, simulation, and validation
-processes, with an optional FastAPI command center.
+processes, with an optional FastAPI research API.
 
 Inter-Process Communication:
   friday_queue  → Inference emits AlertPacket, governor reads
@@ -191,7 +191,7 @@ BANNER = r"""
 |  Governor        - Semantic analysis and reporting            |
 |  Simulator       - STPA scenarios and telemetry               |
 |  Validator       - Asynchronous validation                    |
-|  Web API         - Optional FastAPI command center             |
+|  Web API         - Optional FastAPI research API                |
 +--------------------------------------------------------------+
 """
 
@@ -241,10 +241,10 @@ def _headless_target(stop_evt):
 
 
 def _web_target(stop_evt):
-    """Wrapper to isolate and run the PULSE FastAPI backend."""
+    """Start the optional Kavram FastAPI research API."""
     import uvicorn
 
-    print("[MAS] 🌐 Starting PULSE Web Command Center on http://localhost:8000")
+    print("[MAS] Starting Kavram research API on http://127.0.0.1:8000")
     uvicorn.run("kavram.web.server:app", host="0.0.0.0", port=8000, log_level="warning")
 
 
@@ -517,7 +517,7 @@ def main(args: argparse.Namespace) -> None:
 
     if args.web:
         supervisors.append(ProcessSupervisor(
-            name="PULSE_WEB_SERVER",
+            name="KAVRAM_WEB_SERVER",
             target=_web_target,
             args=(stop_evt,),
             auto_restart=True,
@@ -578,16 +578,16 @@ if __name__ == "__main__":
     mp.set_start_method("spawn", force=True)
 
     parser = argparse.ArgumentParser(
-        description="INFERENCE_ENGINE Facility OS — Multi-Agent System Launcher"
+        description="Kavram multi-agent system launcher"
     )
     parser.add_argument("--run-mocker", action="store_true",
-                        help="Launch the ADVERSARIAL_SIMULATOR inside the process tree (Scenario 2)")
+                        help="Start the opt-in STPA scenario publisher")
     parser.add_argument("--no-friday", action="store_true",
-                        help="Do not start the SEMANTIC_GOVERNOR semantic governor")
+                        help="Do not start the semantic governor")
     parser.add_argument("--web", action="store_true",
-                        help="Start the PULSE Web Command Center (FastAPI)")
+                        help="Start the optional Kavram Python research API (FastAPI)")
     parser.add_argument("--benchmark-mode", action="store_true",
-                        help="Bypass entropy penalty and severity suppression for pure benchmark validation")
+                        help="Disable entropy penalty and severity suppression for benchmark runs")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="Auto-approve calibration prompt without interactive input")
     parser.add_argument("--debug", action="store_true",

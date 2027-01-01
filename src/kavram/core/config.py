@@ -21,11 +21,18 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 ROOT_DIR     = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR  = ROOT_DIR / "outputs"
-LOGS_DIR     = ROOT_DIR / "logs"
-MODELS_DIR   = ROOT_DIR / "defender" / "models" / "checkpoints"
+DATA_DIR     = Path(os.getenv("KAVRAM_DATA_DIR", ROOT_DIR))
+OUTPUTS_DIR  = Path(os.getenv("KAVRAM_OUTPUTS_DIR", DATA_DIR / "outputs"))
+LOGS_DIR     = Path(os.getenv("KAVRAM_LOGS_DIR", DATA_DIR / "logs"))
+MODELS_DIR   = Path(os.getenv(
+    "KAVRAM_MODELS_DIR",
+    ROOT_DIR / "defender" / "models" / "checkpoints",
+))
 
-SESSION_OUTPUTS_DIR = OUTPUTS_DIR / "ACPS_V5" / datetime.now().strftime("%d.%m.%Y")
+SESSION_OUTPUTS_DIR = Path(os.getenv(
+    "KAVRAM_SESSION_OUTPUTS_DIR",
+    OUTPUTS_DIR / "ACPS_V5" / datetime.now().strftime("%d.%m.%Y"),
+))
 
 for d in [OUTPUTS_DIR, SESSION_OUTPUTS_DIR, LOGS_DIR]:
     d.mkdir(parents=True, exist_ok=True)
@@ -33,7 +40,7 @@ for d in [OUTPUTS_DIR, SESSION_OUTPUTS_DIR, LOGS_DIR]:
 
 @dataclass
 class InferenceEngineConfig:
-    """INFERENCE_ENGINE — The Defender"""
+    """Inference engine settings."""
     # BiRNN/GCN inference
     anomaly_threshold:   float = 0.40   # Score above this → AlertPacket emitted
     critical_threshold:  float = 0.80
@@ -42,8 +49,8 @@ class InferenceEngineConfig:
     model_checkpoint:    Path  = MODELS_DIR / "best_model.pt"
 
     # Mitigation
-    auto_mitigate:       bool  = True   # Enable autonomous physical mitigation (Spinal Reflex active)
-    mitigation_cooldown: float = 30.0   # Seconds before re-triggering same node (optimized for fast multi-zone recovery)
+    auto_mitigate:       bool  = True   # Allow automatic mitigation requests; safe-mode checks still apply.
+    mitigation_cooldown: float = 30.0   # Minimum interval between requests for one node.
     benchmark_mode:      bool  = False  # When True, bypasses _entropy_penalty in SeverityAssigner
     sim_mode:            bool  = True   # Enable simulation/testing mode (subscribes to facility/sim/sensors/#)
     active_ifc:          str   = "NBU_MedicalClinic_Arch_LOD500.ifc" # Selected ARCH LOD500 IFC file
@@ -59,16 +66,16 @@ class InferenceEngineConfig:
 
 @dataclass
 class AdversarialSimulatorConfig:
-    """ADVERSARIAL_SIMULATOR — The Storyteller"""
+    """Settings for the STPA scenario simulator."""
     mqtt_broker:     str  = "127.0.0.1"
-    mqtt_port:       int  = 1883
+    mqtt_port:       int  = int(os.getenv("KAVRAM_MQTT_PORT", "1883"))
     publish_interval: float = 1.0       # Seconds between sensor batches
 
     # STPA scenario timing
     scenario_duration:  float = 30.0    # Seconds a scenario runs
     cooldown_duration:  float = 15.0    # Seconds between scenarios
 
-    # Causal story depth (Pearl's Ladder of Causation levels)
+    # Causal inference depth.
     causal_depth:       int   = 3       # 1=Association, 2=Intervention, 3=Counterfactual
 
     # Nodes and zones
@@ -80,7 +87,7 @@ class AdversarialSimulatorConfig:
 
 @dataclass
 class SemanticGovernorConfig:
-    """SEMANTIC_GOVERNOR — The Governor"""
+    """Semantic analysis settings."""
     ollama_base_url:  str   = "http://localhost:11434"
     ollama_model:     str   = "qwen2.5:1.5b"
     litellm_model:    str   = "ollama/qwen2.5:1.5b"
@@ -104,7 +111,7 @@ class SemanticGovernorConfig:
 
 @dataclass
 class NotionConfig:
-    """Outsource — Notion Integration"""
+    """Notion integration settings."""
     enabled:      bool = os.getenv("NOTION_ENABLED", "False").lower() in ("true", "1", "yes")
     token:        str  = os.getenv("NOTION_TOKEN", "")
     database_id:  str  = os.getenv("NOTION_DATABASE_ID", "")
@@ -113,7 +120,7 @@ class NotionConfig:
 
 @dataclass
 class AppConfig:
-    """APP — The Cockpit"""
+    """Application settings."""
     api_bearer_token: str = os.getenv("API_BEARER_TOKEN", "")
     safe_mode: bool = os.getenv("SAFE_MODE", "true").lower() in ("true", "1", "yes", "on")
     mqtt_username: str = os.getenv("MQTT_USERNAME", "")
@@ -128,7 +135,7 @@ class AppConfig:
         ).split(",")
         if origin.strip()
     ])
-    window_title: str   = "INFERENCE_ENGINE Facility OS — MAS v2"
+    window_title: str   = "Kavram Research Services"
     geometry:     str   = "1400x900"
     fps_target:   int   = 30           # Async UI refresh target
 

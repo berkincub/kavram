@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Kavram",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "io.kavram.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Kavram | Building simulation",
+        "title": "Kavram | Building data analysis",
         "width": 1440,
         "height": 960,
         "minWidth": 1100,
@@ -22,15 +22,18 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
     }
   },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
     "category": "Productivity",
-    "shortDescription": "Building fault simulation",
-    "longDescription": "Import IFC building models and fault datasets, run a finite simulation, and review evidence-based results.",
+    "shortDescription": "Building fault data analysis",
+    "longDescription": "Import IFC building models and fault datasets, process time-series records, and review statistical findings.",
+    "resources": [
+      "resources/lab/**/*"
+    ],
     "icon": [
       "icons/icon.png",
       "icons/icon.ico"

@@ -1,29 +1,4 @@
-"""
-═══════════════════════════════════════════════════════════════
-ACPS_V5 FACILITY OS — İSTATİSTİK DENETİMİ DÜZELTMELERİ
-Revizyon: 3.0 | Tarih: 2026-05-24
-═══════════════════════════════════════════════════════════════
-
-Bu dosyada düzeltilen sorunlar:
-  [FAIL-3] Mann-Whitney drift — Drift tespitinde re-kalibrasyon tetikleyici eklendi.
-  [FAIL-8] Spearman KG büyüme — Sentetik prune yerine periyodik prune() eklendi.
-
-Dikkat edilmesi gereken:
-  - physics_locked=True olan severity'ler asla değiştirilmez
-  - KG entity'leri entity_type="space"/"device" ise silinemez
-  - Secondary classifier her startup'ta powerbi_feed.csv ile yeniden eğitilir
-
-İlgili test: test_statistical_audit.py::test_full_pipeline_stats_monitor
-═══════════════════════════════════════════════════════════════
-SEMANTIC_GOVERNOR prevents "500 Internal Server Error" Ollama overloads by:
-  - Grouping alerts into 10-second semantic batches
-  - Deduplicating by threat_vector + node_id before LLM call
-  - Using a single, structured prompt per batch (not per-alert)
-
-IPC:
-  friday_queue (in)  ← AlertPacket from INFERENCE_ENGINE
-  app_queue (out)    ← SemanticReport to APP Cockpit
-"""
+"""Batch inference alerts and produce semantic reports."""
 from __future__ import annotations
 
 import json
@@ -264,7 +239,7 @@ def _build_batch_prompt(batch: List[AlertPacket], kg_snapshot: Dict) -> str:
         "SKIP_HOP":   "Non-adjacent skip: Anomaly bypasses intermediate protective node (2-hop GCN detection). Relay or interlock may be compromised.",
     }.get(propagation_topology, "Unknown topology.")
 
-    return f"""You are SEMANTIC_GOVERNOR, the Semantic Explainer of INFERENCE_ENGINE Facility OS.
+    return f"""You are Kavram's semantic report assistant.
 You are translating a deterministic anomaly analysis into a human-readable report.
 DO NOT hallucinate. DO NOT make independent decisions. ONLY format the provided heuristic facts.
 

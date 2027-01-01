@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PULSE | Cyber-Physical Command Center</title>
+    <title>Kavram | Facility Data Dashboard</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,44 +22,44 @@
     <!-- BOOT OVERLAY (Unlocks AudioContext) -->
     <div id="boot-overlay" class="overlay">
         <div class="boot-container">
-            <h1 class="glitch" data-text="PULSE SYSTEM OFFLINE">PULSE SYSTEM OFFLINE</h1>
-            <p>AWAITING OPERATOR BIOMETRIC CLEARANCE</p>
+            <h1>KAVRAM FACILITY DATA DASHBOARD</h1>
+            <p>OPERATOR AUTHENTICATION REQUIRED FOR MUTATING ACTIONS</p>
             <ul id="preflight-list" class="preflight-list hidden">
                 <li id="pf-mas"><span class="pf-label">Multi-Agent System (agents)</span><span class="pf-status">WAITING</span></li>
                 <li id="pf-db"><span class="pf-label">Database (facility.db)</span><span class="pf-status">WAITING</span></li>
                 <li id="pf-gcn"><span class="pf-label">Inference Engine (GCN model)</span><span class="pf-status">WAITING</span></li>
                 <li id="pf-ollama"><span class="pf-label">Cognitive Core (Ollama qwen)</span><span class="pf-status">WAITING</span></li>
             </ul>
-            <button id="btn-boot" class="btn-primary">INITIALIZE PULSE COMMAND CENTER</button>
+            <button id="btn-boot" class="btn-primary">OPEN DASHBOARD</button>
         </div>
     </div>
 
     <!-- MAIN DASHBOARD -->
     <div id="dashboard" class="dashboard hidden">
         
-        <!-- HEADER / UFC HUD -->
-        <header class="hud-header glass-panel" style="position:relative;">
-            <div id="max-pressure-banner" class="max-banner hidden">MAXIMUM PRESSURE PROTOCOL REQUIRED</div>
+        <!-- Dashboard header -->
+        <header class="dashboard-header glass-panel" style="position:relative;">
+            <div id="max-pressure-banner" class="max-banner hidden">HIGH-RISK ACTION APPROVAL REQUIRED</div>
             <div class="logo">
-                <span class="pulse-dot"></span>
-                <h2>PULSE <span class="version">v4.0</span></h2>
+                <span class="status-dot"></span>
+                <h2>KAVRAM</h2>
             </div>
             
             <div class="telemetry">
-                <div class="hud-stat">
+                <div class="dashboard-stat">
                     <span class="label">SYSTEM STATUS</span>
                     <span class="value text-emerald" id="status-text">NOMINAL</span>
                 </div>
-                <div class="hud-stat">
+                <div class="dashboard-stat">
                     <span class="label">ACTIVE ANOMALIES</span>
                     <span class="value text-red" id="anomaly-count">0</span>
                 </div>
-                <div class="hud-stat">
+                <div class="dashboard-stat">
                     <span class="label">FACILITY PRESSURE (FPI)</span>
                     <span class="value text-emerald" id="fpi-score">0.00 <span style="font-size: 0.6em; opacity: 0.7">(Z≈0.0)</span></span>
                 </div>
-                <div class="hud-stat" style="display: flex; align-items: center;">
-                    <button id="btn-max-pressure" class="btn-max-pressure hidden">EXECUTE MAXIMUM PRESSURE</button>
+                <div class="dashboard-stat" style="display: flex; align-items: center;">
+                    <button id="btn-max-pressure" class="btn-max-pressure hidden">APPROVE HIGH-RISK ACTION</button>
                 </div>
             </div>
             <div class="controls">
@@ -84,16 +84,6 @@
                     <canvas id="rayleighChart"></canvas>
                 </div>
 
-                <div class="metrics-grid">
-                    <div class="metric-card">
-                        <span class="metric-label">Lyapunov Stability</span>
-                        <span class="metric-value text-emerald">STABLE</span>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-label">Granger Causality</span>
-                        <span class="metric-value">0.89 r²</span>
-                    </div>
-                </div>
             </section>
 
             <!-- CENTER PANEL: DIGITAL TWIN -->
@@ -151,21 +141,18 @@
                 </div>
             </section>
 
-            <!-- RIGHT PANEL: PULSE AI / MISSION CONTROL -->
+            <!-- Analysis assistant -->
             <section class="panel right-panel glass-panel">
-                <h3 class="panel-title">PULSE COGNITIVE CORE</h3>
+                <h3 class="panel-title">LOCAL ANALYSIS ASSISTANT</h3>
                 
                 <div id="chat-window" class="chat-window">
                     <div class="message system">
-                        [PULSE] System initialized. Local LLM Qwen2.5:1.5b engaged.
-                    </div>
-                    <div class="message system">
-                        [STPA] Leveson safety constraints loaded. Air-gapped execution active.
+                        [KAVRAM] Dashboard initialized. Local model availability is checked on request.
                     </div>
                 </div>
                 
                 <div class="chat-input-wrapper">
-                    <input type="text" id="chat-input" placeholder="Query PULSE AI..." autocomplete="off">
+                    <input type="text" id="chat-input" placeholder="Ask about the available data..." autocomplete="off">
                     <button id="btn-send" class="btn-primary small">SEND</button>
                 </div>
                 
@@ -181,7 +168,7 @@
         </main>
     </div>
 
-    <!-- COGNITIVE FRICTION MODAL -->
+    <!-- Action confirmation dialog -->
     <div id="friction-modal" class="modal hidden">
         <div class="modal-content glass-panel">
             <h3 class="modal-title">⚠️ CRITICAL ACTION REQUIRED</h3>

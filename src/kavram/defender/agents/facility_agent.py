@@ -97,7 +97,7 @@ def lookup_element_history(node_id: str, days: int = 30) -> str:
         node_id: GlobalId of the IFC element
         days:    How many days back to look
     """
-    # TODO: GET from CMMS API
+    # TODO: Retrieve maintenance history from the CMMS API.
     return f"No maintenance records found for {node_id} in the last {days} days."
 
 

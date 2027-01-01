@@ -6,8 +6,7 @@ from kavram.core.protocol import SemanticReport
 
 class NotionIncidentLogger:
     """
-    Connects Facility OS to Notion.
-    Creates structured incident pages in a specified database.
+    Creates structured incident pages in a configured Notion database.
     """
     def __init__(self, token: str, database_id: str):
         self.client = Client(auth=token)
