@@ -33,3 +33,26 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m pytest -q
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Test finite replay logic
+        working-directory: desktop
+        run: npm test
+
+      - name: Build desktop frontend
+        working-directory: desktop
+        run: npm run build
