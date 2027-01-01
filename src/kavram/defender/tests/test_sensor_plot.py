@@ -22,7 +22,7 @@ import sys
 # Allow running from project root or from tests/
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from data.sensor_simulator import SensorSimulator, CHANNEL_SPECS
+from kavram.defender.data.sensor_simulator import SensorSimulator, CHANNEL_SPECS
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 OUTPUT_DIR  = Path(__file__).parent.parent / "outputs"

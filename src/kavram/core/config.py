@@ -8,6 +8,7 @@ four processes. Override via environment variables or .env file.
 from __future__ import annotations
 
 import os
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 ROOT_DIR     = Path(__file__).resolve().parent.parent
 OUTPUTS_DIR  = ROOT_DIR / "outputs"
@@ -111,12 +114,30 @@ class NotionConfig:
 @dataclass
 class AppConfig:
     """APP — The Cockpit"""
+    api_bearer_token: str = os.getenv("API_BEARER_TOKEN", "")
+    safe_mode: bool = os.getenv("SAFE_MODE", "true").lower() in ("true", "1", "yes", "on")
+    mqtt_username: str = os.getenv("MQTT_USERNAME", "")
+    mqtt_password: str = os.getenv("MQTT_PASSWORD", "")
+    mqtt_tls_enabled: bool = os.getenv("MQTT_TLS_ENABLED", "false").lower() in ("true", "1", "yes", "on")
+    allow_insecure_local_mqtt: bool = os.getenv("ALLOW_INSECURE_LOCAL_MQTT", "false").lower() in ("true", "1", "yes", "on")
+    frontend_hosts: list[str] = field(default_factory=lambda: [
+        origin.strip()
+        for origin in os.getenv(
+            "FRONTEND_HOST",
+            "http://127.0.0.1:8000,http://localhost:8000",
+        ).split(",")
+        if origin.strip()
+    ])
     window_title: str   = "INFERENCE_ENGINE Facility OS — MAS v2"
     geometry:     str   = "1400x900"
     fps_target:   int   = 30           # Async UI refresh target
 
     # IPC poll interval
     queue_poll_ms: int  = 250          # milliseconds
+
+    def __post_init__(self) -> None:
+        if "*" in self.frontend_hosts:
+            raise ValueError("FRONTEND_HOST must not include '*' when CORS credentials are enabled")
 
 
 @dataclass
@@ -145,3 +166,27 @@ class MASConfig:
 
 # Singleton
 mas_cfg = MASConfig()
+
+
+def mqtt_actuation_allowed(broker_host: str | None = None) -> bool:
+    """Fail closed for remote unauthenticated MQTT actuation, except explicit loopback opt-in."""
+    host = (broker_host or mas_cfg.mocker.mqtt_broker).strip().lower()
+    loopback_hosts = {"localhost", "127.0.0.1", "::1"}
+    if host in loopback_hosts:
+        return True
+
+    if mas_cfg.app.allow_insecure_local_mqtt:
+        logger.warning(
+            "DEV-ONLY: insecure MQTT actuation opt-in is enabled for remote broker %s",
+            host,
+        )
+        return True
+
+    if not mas_cfg.app.mqtt_username or not mas_cfg.app.mqtt_password:
+        logger.warning(
+            "MQTT actuation blocked: broker %s is non-loopback and MQTT credentials are unset",
+            host,
+        )
+        return False
+
+    return True

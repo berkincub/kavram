@@ -6,6 +6,23 @@
 let audioCtx = null;
 let isMuted   = false;
 
+function getOperatorHeaders(extraHeaders = {}) {
+    let token = sessionStorage.getItem('pulseOperatorToken');
+    if (!token) {
+        token = window.prompt('Operator bearer token');
+        if (token) {
+            sessionStorage.setItem('pulseOperatorToken', token);
+        }
+    }
+    if (!token) {
+        throw new Error('Operator bearer token is required');
+    }
+    return Object.assign(
+        { 'Authorization': `Bearer ${token}` },
+        extraHeaders,
+    );
+}
+
 function createSynthSound(type, freq, duration, vol) {
     if (!audioCtx || isMuted) return;
     const osc  = audioCtx.createOscillator();
@@ -233,10 +250,14 @@ function connectSSE() {
 
     document.getElementById('btn-max-pressure').addEventListener('click', async () => {
         // Simple friction/confirmation prompt before hard override
-        const confirmed = confirm("WARNING: Executing MAXIMUM PRESSURE PROTOCOL will initiate a hard override and log to the immutable audit trail. Proceed?");
+        const confirmed = confirm("WARNING: Executing MAXIMUM PRESSURE PROTOCOL will initiate a hard override and add a hash-chained local audit record. Proceed?");
         if (confirmed) {
             try {
-                const res = await fetch('/api/max_pressure', { method: 'POST' });
+                const res = await fetch('/api/max_pressure', {
+                    method: 'POST',
+                    headers: getOperatorHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ confirmation: 'CONFIRM_MAXIMUM_PRESSURE' })
+                });
                 const data = await res.json();
                 if (data.status === 'success') {
                     addMessageToChat('pulse', `MAXIMUM PRESSURE PROTOCOL ACTIVATED. Incident Report generated. Hash chained.`);
@@ -321,10 +342,9 @@ async function loadTickets() {
 let pendingFriction = null;
 
 window.promptFriction = function(ref, actionType, nodeId) {
-    const expectedCode = ref.slice(-3); // Last 3 chars of ticket ref
-    pendingFriction = { ref, actionType, nodeId, expectedCode };
+    pendingFriction = { ref, actionType, nodeId };
     
-    document.getElementById('friction-target').textContent = expectedCode;
+    document.getElementById('friction-target').textContent = 'Operator confirmation';
     document.getElementById('friction-input').value = '';
     document.getElementById('friction-modal').classList.remove('hidden');
     document.getElementById('friction-input').focus();
@@ -337,23 +357,16 @@ document.getElementById('btn-friction-cancel').addEventListener('click', () => {
 
 document.getElementById('btn-friction-confirm').addEventListener('click', () => {
     if (!pendingFriction) return;
-    
-    const inputVal = document.getElementById('friction-input').value.trim();
-    if (inputVal !== pendingFriction.expectedCode) {
-        alert(`Incorrect auth code! You must type ${pendingFriction.expectedCode} to confirm.`);
-        return;
-    }
-    
     document.getElementById('friction-modal').classList.add('hidden');
-    resolveTicket(pendingFriction.ref, pendingFriction.actionType, pendingFriction.nodeId, inputVal);
+    resolveTicket(pendingFriction.ref, pendingFriction.actionType, pendingFriction.nodeId);
 });
 
-window.resolveTicket = async function(ref, actionType, nodeId, authCode) {
+window.resolveTicket = async function(ref, actionType, nodeId) {
     try {
         const res = await fetch(`/api/tickets/${ref}/action`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: actionType, node_id: nodeId, auth_code: authCode })
+            headers: getOperatorHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ action: actionType, node_id: nodeId })
         });
         
         if (!res.ok) {
@@ -446,7 +459,7 @@ function setupInjectionPanel() {
         try {
             const res  = await fetch('/api/inject', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: getOperatorHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ node_id: nodeId, anomaly_type: type, severity, duration })
             });
             const data = await res.json();
@@ -489,7 +502,12 @@ function setupInjectionPanel() {
     document.getElementById('btn-clear-inject').addEventListener('click', async () => {
         const nodes = twinGraph.getNodeList();
         for (const n of nodes) {
-            try { await fetch(`/api/inject/${n.id}`, { method: 'DELETE' }); } catch (_) {}
+            try {
+                await fetch(`/api/inject/${n.id}`, {
+                    method: 'DELETE',
+                    headers: getOperatorHeaders()
+                });
+            } catch (_) {}
             twinGraph.updateNodeState(n.id, 0.0);
         }
         activeAnomalies.clear();

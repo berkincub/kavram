@@ -33,9 +33,6 @@ for path in (ROOT, SOURCE_ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from kavram.core.tts_utils import _speak_tts
-
-
 class MonitoredQueue:
     def __init__(self, queue):
         self._queue = queue
@@ -407,8 +404,6 @@ def main(args: argparse.Namespace) -> None:
                     time.sleep(0.005)
                 
                 sys.stdout.write("\n")
-                _speak_tts("Calibration complete. Ready for approval.")
-                
                 # Compute threshold
                 p95 = float(np.percentile(raw_eigenvalues, 95)) if raw_eigenvalues else 1.5
                 p95 = max(0.01, p95)

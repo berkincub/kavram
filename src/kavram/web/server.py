@@ -3,19 +3,29 @@ import json
 import logging
 import os
 import sqlite3
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 
+from kavram.core.config import mas_cfg, mqtt_actuation_allowed
+
 ROOT_DIR = Path(__file__).parent.parent
 
-from kavram.defender.backend.db import DB_PATH, get_connection, append_audit_log, get_audit_logs
+from kavram.defender.backend.db import (
+    DB_PATH,
+    get_connection,
+    append_audit_log,
+    get_audit_logs,
+    resolve_safe_mode,
+    set_system_flag,
+)
 
 logging.basicConfig(level=logging.INFO, format="[PULSE API] %(message)s")
 logger = logging.getLogger(__name__)
@@ -24,7 +34,7 @@ app = FastAPI(title="PULSE Cyber-Physical Command Center")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=mas_cfg.app.frontend_hosts,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -35,6 +45,27 @@ _active_injections: dict = {}
 
 # Shared lockout registry for Alarm Suppression (Debounce)
 _lockout_registry: dict = {}
+
+
+def require_operator_auth(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> None:
+    configured_token = mas_cfg.app.api_bearer_token
+    if not configured_token:
+        raise HTTPException(status_code=503, detail="API bearer authentication is not configured")
+
+    origin = request.headers.get("origin")
+    if origin and origin not in mas_cfg.app.frontend_hosts:
+        raise HTTPException(status_code=403, detail="Origin is not allowed")
+
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(token, configured_token):
+        raise HTTPException(status_code=401, detail="Invalid API bearer token")
+
+
+def _mqtt_actuation_allowed(broker_host: str) -> bool:
+    return mqtt_actuation_allowed(broker_host)
 
 # Optional: Ensure static directory exists
 STATIC_DIR = Path(__file__).parent / "static"
@@ -112,18 +143,18 @@ async def get_tickets():
     return JSONResponse(content=[dict(r) for r in rows])
 
 @app.post("/api/tickets/{ticket_ref}/action")
-async def handle_ticket_action(ticket_ref: str, request: Request):
+async def handle_ticket_action(
+    ticket_ref: str,
+    request: Request,
+    _: None = Depends(require_operator_auth),
+):
     """Handle ticket actions: APPROVE, VETO, OVERRIDE with Cognitive Friction."""
     conn = get_connection()
     body = await request.json()
     action = body.get("action", "APPROVE").upper()
     node_id = body.get("node_id", "")
-    auth_code = body.get("auth_code", "")
-    
-    # 1. Cognitive Friction Check
-    expected_code = ticket_ref[-3:] if len(ticket_ref) >= 3 else "000"
-    if auth_code != expected_code:
-        return JSONResponse(status_code=400, content={"error": f"Cognitive friction failed: Expected {expected_code}"})
+    if action not in ("APPROVE", "VETO", "OVERRIDE"):
+        return JSONResponse(status_code=400, content={"error": "Invalid ticket action"})
     
     resolved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
@@ -141,8 +172,8 @@ async def handle_ticket_action(ticket_ref: str, request: Request):
             WHERE ticket_ref = ?
         """, (new_status, resolved_at, resolved_at, ticket_ref))
         
-    # 4. Immutable Audit Trail
-    details = f"User performed {action} with correct auth code {auth_code}."
+    # 4. Tamper-evident chained audit trail
+    details = f"Authorized operator performed {action}."
     try:
         append_audit_log(action, ticket_ref, node_id, details)
     except Exception as e:
@@ -161,7 +192,6 @@ async def fetch_audit_logs():
 @app.get("/api/latest_report")
 async def get_latest_report():
     try:
-        from kavram.core.config import mas_cfg
         import csv
         csv_path = mas_cfg.semantic_governor.powerbi_csv_path
         if not csv_path.exists():
@@ -247,7 +277,10 @@ CURRENT SYSTEM STATE:
 # --- Anomaly Injection Endpoints ---
 
 @app.post("/api/inject")
-async def inject_anomaly(req: Request):
+async def inject_anomaly(
+    req: Request,
+    _: None = Depends(require_operator_auth),
+):
     body = await req.json()
     node_id = body.get("node_id")
     anomaly_type = body.get("anomaly_type", "sensor_fault")
@@ -263,20 +296,43 @@ async def inject_anomaly(req: Request):
     return {"status": "ok", "message": f"Injection active on {node_id} for {duration}s"}
 
 @app.post("/api/manual_inject")
-async def manual_inject(req: Request):
+async def manual_inject(
+    req: Request,
+    _: None = Depends(require_operator_auth),
+):
     try:
         body = await req.json()
         import json
         import paho.mqtt.publish as publish
-        
-        # Publish to the facility/manual_inject topic
-        publish.single("facility/manual_inject", json.dumps(body), hostname="127.0.0.1", port=1883)
+
+        broker_host = mas_cfg.mocker.mqtt_broker
+        if not _mqtt_actuation_allowed(broker_host):
+            return JSONResponse(status_code=503, content={"error": "MQTT actuation boundary denied the publish"})
+
+        publish_options = {}
+        if mas_cfg.app.mqtt_username:
+            publish_options["auth"] = {
+                "username": mas_cfg.app.mqtt_username,
+                "password": mas_cfg.app.mqtt_password,
+            }
+        if mas_cfg.app.mqtt_tls_enabled:
+            publish_options["tls"] = {}
+        publish.single(
+            "facility/manual_inject",
+            json.dumps(body),
+            hostname=broker_host,
+            port=mas_cfg.mocker.mqtt_port,
+            **publish_options,
+        )
         return {"status": "ok", "message": "Manual injection sent to Mocker."}
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
 @app.delete("/api/inject/{node_id}")
-async def clear_injection(node_id: str):
+async def clear_injection(
+    node_id: str,
+    _: None = Depends(require_operator_auth),
+):
     _active_injections.pop(node_id, None)
     return {"status": "ok"}
 
@@ -300,10 +356,38 @@ async def get_lockout_registry():
     return _lockout_registry
 
 
+@app.post("/api/safe_mode")
+async def set_safe_mode(
+    request: Request,
+    _: None = Depends(require_operator_auth),
+):
+    body = await request.json()
+    active = body.get("active")
+    if not isinstance(active, bool):
+        return JSONResponse(status_code=400, content={"error": "active must be a boolean"})
+
+    if not active:
+        if not _mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker):
+            return JSONResponse(
+                status_code=503,
+                content={"error": "Safe mode cannot be disabled: MQTT actuation boundary denied"},
+            )
+
+    set_system_flag("safe_mode", 1 if active else 0)
+    return JSONResponse(content={"status": "ok", "safe_mode": active})
+
+
 @app.post("/api/max_pressure")
-async def execute_max_pressure():
+async def execute_max_pressure(
+    request: Request,
+    _: None = Depends(require_operator_auth),
+):
     """Phase 3: Maximum Pressure Protocol Execution"""
-    from backend.db import get_connection, append_audit_log, get_all_spaces
+    body = await request.json()
+    if body.get("confirmation") != "CONFIRM_MAXIMUM_PRESSURE":
+        return JSONResponse(status_code=400, content={"error": "Explicit HITL confirmation required"})
+
+    from kavram.defender.backend.db import get_connection, append_audit_log, get_all_spaces
     import time
     
     conn = get_connection()
@@ -326,7 +410,7 @@ async def execute_max_pressure():
     # 3. Clear all active manual injections
     _active_injections.clear()
     
-    # 4. Immutable Audit Log
+    # 4. Tamper-evident chained audit log
     try:
         append_audit_log("MAXIMUM_PRESSURE_ACTIVATED", details="Operator executed Maximum Pressure Protocol. Hard override applied to all active tickets and nodes suppressed.")
     except Exception as e:

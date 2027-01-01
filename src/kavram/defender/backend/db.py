@@ -14,10 +14,13 @@ import json
 import sqlite3
 import threading
 import hashlib
+import logging
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
+
+logger = logging.getLogger(__name__)
 
 # ── DB Path (relative to project root) ────────────────────────────────────────
 BASE_DIR = Path(__file__).parent.parent
@@ -58,6 +61,12 @@ def transaction():
 def initialize_schema() -> None:
     """Create all tables if they don't exist."""
     conn = get_connection()
+    schema_version = conn.execute("PRAGMA user_version").fetchone()[0]
+    from kavram.core.config import mas_cfg, mqtt_actuation_allowed
+    default_safe_mode = 1 if mas_cfg.app.safe_mode else 0
+    if default_safe_mode == 0 and not mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker):
+        logger.warning("SAFE_MODE=false ignored by MQTT actuation boundary; starting fail-closed")
+        default_safe_mode = 1
     conn.executescript("""
         CREATE TABLE IF NOT EXISTS spaces (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -158,8 +167,23 @@ def initialize_schema() -> None:
             updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
-        INSERT OR IGNORE INTO system_flags (flag_name, flag_value) VALUES ('safe_mode', 0);
     """)
+    if schema_version < 1:
+        conn.execute(
+            """
+            INSERT INTO system_flags (flag_name, flag_value)
+            VALUES ('safe_mode', ?)
+            ON CONFLICT(flag_name) DO UPDATE SET
+                flag_value=excluded.flag_value, updated_at=CURRENT_TIMESTAMP
+            """,
+            (default_safe_mode,),
+        )
+        conn.execute("PRAGMA user_version = 1")
+    else:
+        conn.execute(
+            "INSERT OR IGNORE INTO system_flags (flag_name, flag_value) VALUES ('safe_mode', ?)",
+            (default_safe_mode,),
+        )
     conn.commit()
 
 
@@ -339,7 +363,7 @@ def log_ifc_import(filename: str, filepath: str, node_count: int,
 # ── Audit Trails (Tamper-Evident) ─────────────────────────────────────────────
 
 def append_audit_log(action: str, ticket_ref: str = "", node_id: str = "", details: str = "") -> str:
-    """Append-only tamper-evident log with SHA-256 hash chaining."""
+    """Append a local SHA-256 hash-chained record; it is not standalone immutability."""
     with transaction() as conn:
         # Get the previous hash
         row = conn.execute("SELECT current_hash FROM audit_logs ORDER BY id DESC LIMIT 1").fetchone()
@@ -366,6 +390,14 @@ def get_audit_logs(limit: int = 50) -> list[dict]:
 # ── System Flags Helpers ─────────────────────────────────────────────────────
 
 def set_system_flag(name: str, value: int) -> None:
+    if name == "safe_mode" and value not in (0, 1):
+        raise ValueError("safe_mode must be 0 or 1")
+    if name == "safe_mode" and value == 0:
+        from kavram.core.config import mas_cfg, mqtt_actuation_allowed
+
+        if not mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker):
+            logger.warning("SAFE_MODE disable rejected by MQTT actuation boundary")
+            raise PermissionError("Cannot disable safe mode with an unauthenticated remote MQTT broker")
     with transaction() as conn:
         conn.execute("""
             INSERT INTO system_flags (flag_name, flag_value, updated_at)
@@ -375,10 +407,50 @@ def set_system_flag(name: str, value: int) -> None:
         """, (name, value))
 
 def get_system_flag(name: str) -> int:
+    if name == "safe_mode":
+        return 1 if resolve_safe_mode() else 0
     try:
         conn = get_connection()
         row = conn.execute("SELECT flag_value FROM system_flags WHERE flag_name=?", (name,)).fetchone()
         return row[0] if row else 0
     except Exception:
         return 0
+
+
+def resolve_safe_mode() -> bool:
+    """Return the canonical persisted safe-mode state, fail-closed on any DB or value error."""
+    try:
+        conn = get_connection()
+        row = conn.execute(
+            "SELECT flag_value FROM system_flags WHERE flag_name=?",
+            ("safe_mode",),
+        ).fetchone()
+    except sqlite3.Error as exc:
+        logger.warning("SAFE_MODE resolution failed due to SQLite error; fail-closed: %s", exc)
+        return True
+    except Exception as exc:
+        logger.warning("SAFE_MODE resolution failed due to unexpected DB error; fail-closed: %s", exc)
+        return True
+
+    if row is None:
+        logger.warning("SAFE_MODE flag is missing; fail-closed")
+        return True
+
+    value = row[0]
+    if isinstance(value, bool) and value in (False, True):
+        safe_mode = value
+    elif isinstance(value, int) and value in (0, 1):
+        safe_mode = value == 1
+    else:
+        logger.warning("SAFE_MODE flag is malformed (%r); fail-closed", value)
+        return True
+
+    if not safe_mode:
+        from kavram.core.config import mas_cfg, mqtt_actuation_allowed
+
+        if not mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker):
+            logger.warning("SAFE_MODE is disabled but MQTT boundary denies actuation; fail-closed")
+            return True
+
+    return safe_mode
 

@@ -13,13 +13,16 @@ Mitigation actions are:
 from __future__ import annotations
 
 import json
+import logging
 import time
 from datetime import datetime
 from multiprocessing import Queue
 from typing import Dict, Optional, Tuple
 
 from kavram.core.protocol import AlertPacket, MitigationCmd, Severity, ThreatVector
-from kavram.core.config import mas_cfg
+
+logger = logging.getLogger(__name__)
+from kavram.core.config import mas_cfg, mqtt_actuation_allowed
 cfg = mas_cfg.acps_v5
 
 
@@ -108,6 +111,9 @@ class PhysicalMitigator:
         last = self._last_act.get(node_id, 0.0)
         return (time.time() - last) > self._cooldown
 
+    def _mqtt_publish_allowed(self) -> bool:
+        return mqtt_actuation_allowed(mas_cfg.mocker.mqtt_broker)
+
     def mitigate(
         self,
         alert: AlertPacket,
@@ -124,13 +130,14 @@ class PhysicalMitigator:
 
         # OPERASYON 3: BAGISIKLIK SISTEMI KILL-SWITCH (Evrensel Guvenlik Kilidi)
         # Doomsday dahil tum otonom fiziksel aksiyonlari durdurur.
-        try:
-            from kavram.defender.backend.db import get_system_flag
-            if get_system_flag("safe_mode") == 1:
-                print(f"[MITIGATOR] [SAFE_MODE] EMERGENCY_SAFE_MODE AKTIF! {alert.node_id} icin otonom aksiyon engellendi.")
-                return None
-        except Exception as db_err:
-            print(f"[MITIGATOR] ⚠️ Failed to query safe_mode flag: {db_err}")
+        from kavram.defender.backend.db import resolve_safe_mode
+        if resolve_safe_mode():
+            print(f"[MITIGATOR] [SAFE_MODE] SAFE_MODE AKTIF! {alert.node_id} icin otonom aksiyon engellendi.")
+            return None
+
+        if self._mqtt and not self._mqtt_publish_allowed():
+            logger.warning("Physical actuation suppressed: MQTT publish boundary denied")
+            return None
 
         now = time.time()
         
@@ -158,14 +165,19 @@ class PhysicalMitigator:
                 )
                 
                 if self._mqtt:
+                    if not self._mqtt_publish_allowed():
+                        logger.warning("Physical actuation suppressed before MQTT publish")
+                        return None
                     try:
                         self._mqtt.publish("facility/mitigation", json.dumps(cmd.to_dict()), qos=1)
-                    except Exception: pass
+                    except Exception as mqtt_err:
+                        logger.error("Failed to publish mitigation command: %s", mqtt_err)
                 
                 if app_queue:
                     try:
                         app_queue.put_nowait(("mitigate", cmd))
-                    except Exception: pass
+                    except Exception as queue_err:
+                        logger.error("Failed to queue mitigation command: %s", queue_err)
                     
                 return cmd
 
@@ -208,6 +220,9 @@ class PhysicalMitigator:
 
         # Publish primary mitigation to MQTT
         if self._mqtt:
+            if not self._mqtt_publish_allowed():
+                logger.warning("Physical actuation suppressed before MQTT publish")
+                return None
             try:
                 self._mqtt.publish("facility/mitigation", json.dumps(cmd.to_dict()), qos=1)
             except Exception as e:
@@ -252,13 +267,18 @@ class PhysicalMitigator:
                     auto      = True,
                 )
                 if self._mqtt:
+                    if not self._mqtt_publish_allowed():
+                        logger.warning("Physical actuation suppressed before MQTT publish")
+                        return None
                     try:
                         self._mqtt.publish("facility/mitigation", json.dumps(d_cmd.to_dict()), qos=1)
-                    except Exception: pass
+                    except Exception as mqtt_err:
+                        logger.error("Failed to publish containment command: %s", mqtt_err)
                 if app_queue:
                     try:
                         app_queue.put_nowait(("mitigate", d_cmd))
-                    except Exception: pass
+                    except Exception as queue_err:
+                        logger.error("Failed to queue containment command: %s", queue_err)
             
             print(f"[MITIGATOR] [IZOLASYON] COKLU BOLGE KANAL IZOLASYONU | {alert.node_id} komsusu damperler muhurlendi: {neighbors[:3]}")
 

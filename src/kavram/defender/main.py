@@ -61,7 +61,6 @@ def run_inference(mode: str = "mock"):
     logger.info(f"Max anomaly score:    {output['anomaly_scores'].max().item():.4f}")
 
     # ── Layer 4: Agent ─────────────────────────────────────────────────────────
-    # NOTE: agent requires OPENAI_API_KEY (or swap to Ollama/Anthropic).
     #       Comment out if running without LLM access.
     final_state = None
     try:

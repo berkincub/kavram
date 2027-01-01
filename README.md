@@ -30,9 +30,6 @@ artifacts/          Shared output and log placeholders
 tests/              Project-level tests
 ```
 
-The legacy `backup_archive/` and V6 staging tree are preserved on the
-`archive/v5-legacy` branch; neither is part of the active source tree or a
-runtime dependency.
 
 ## Requirements and installation
 
