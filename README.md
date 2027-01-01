@@ -36,7 +36,7 @@ gerekmez.
    tasarrufu tahmin edilmez.
 
 Dosyalar ve son projeler bu bilgisayarda kalır; uygulama buluta yükleme yapmaz.
-IFC dosyaları en fazla 50 MB, CSV dosyaları 20 MB, TTL dosyaları 10 MB olabilir.
+IFC dosyaları en fazla 100 MB, CSV dosyaları 200 MB, TTL dosyaları 10 MB olabilir.
 CSV başlıklarında `timestamp`, `time`, `date` veya `datetime` sütunu ve en az
 bir sayısal sensör sütunu bulunmalıdır. İşleme sınırı 1.000.000 sensör
 okumasıdır.
@@ -129,7 +129,7 @@ needed.
    counterfactual, so neither is guessed.
 
 Files and recent projects stay on this computer; the app does not upload them.
-IFC files are limited to 50 MB, CSV to 20 MB, and TTL to 10 MB. A CSV needs a
+IFC files are limited to 100 MB, CSV to 200 MB, and TTL to 10 MB. A CSV needs a
 `timestamp`, `time`, `date`, or `datetime` column and at least one numeric
 sensor column. The replay is limited to 1,000,000 sensor readings.
 
